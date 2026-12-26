@@ -60,8 +60,8 @@ create index if not exists audit_logs_org_occurred_idx
 create index if not exists audit_logs_actor_occurred_idx
   on public.audit_logs (actor_id, occurred_at desc);
 
--- Imutabilidade estrita de audit_logs
-revoke update, delete on public.audit_logs from anon, authenticated;
+-- Imutabilidade estrita de audit_logs (sem INSERT/UPDATE/DELETE direto do cliente)
+revoke insert, update, delete on public.audit_logs from anon, authenticated;
 drop policy if exists "audit_logs_no_update" on public.audit_logs;
 create policy "audit_logs_no_update" on public.audit_logs
   for update to authenticated using (false);
@@ -149,6 +149,76 @@ insert into public.roles (code, scope, description) values
   ('sponsor', 'event', 'Patrocinador com acesso às próprias entregas'),
   ('participant', 'self', 'Participante com acesso aos próprios ingressos e dados')
 on conflict (code) do nothing;
+
+-- Seed das 14 permissões da Fase 1 (espelhado em src/modules/identity/rbac.ts)
+insert into public.permissions (code, description) values
+  ('organization.read', 'Consultar dados da organização ativa'),
+  ('organization.update', 'Alterar dados cadastrais da organização'),
+  ('member.read', 'Listar membros da organização'),
+  ('member.invite', 'Emitir convites delegáveis para a organização'),
+  ('member.revoke', 'Revogar convites ou acesso de membros'),
+  ('audit.read.organization', 'Consultar auditoria da própria organização'),
+  ('audit.read.platform', 'Consultar auditoria global da plataforma'),
+  ('platform.admin.manage', 'Gerir administradores globais da plataforma'),
+  ('platform.organizations.read', 'Listar metadados globais de organizações'),
+  ('crm.leads.read', 'Consultar leads comerciais EVORA'),
+  ('crm.leads.update', 'Atualizar status de leads comerciais EVORA'),
+  ('privacy.request.create', 'Abrir solicitação LGPD do próprio titular'),
+  ('privacy.request.read.own', 'Consultar próprias solicitações LGPD'),
+  ('privacy.request.manage', 'Analisar e concluir solicitações LGPD')
+on conflict (code) do nothing;
+
+-- Mapeamento inicial mínimo (negar por padrão; papéis de org nunca escalam para plataforma)
+insert into public.role_permissions (role_id, permission_id)
+select r.id, p.id
+from (values
+  ('master_administrator', 'audit.read.platform'),
+  ('master_administrator', 'platform.admin.manage'),
+  ('master_administrator', 'platform.organizations.read'),
+  ('master_administrator', 'crm.leads.read'),
+  ('master_administrator', 'crm.leads.update'),
+  ('master_administrator', 'privacy.request.manage'),
+  ('organization_owner', 'organization.read'),
+  ('organization_owner', 'organization.update'),
+  ('organization_owner', 'member.read'),
+  ('organization_owner', 'member.invite'),
+  ('organization_owner', 'member.revoke'),
+  ('organization_owner', 'audit.read.organization'),
+  ('organization_owner', 'privacy.request.create'),
+  ('organization_owner', 'privacy.request.read.own'),
+  ('organization_administrator', 'organization.read'),
+  ('organization_administrator', 'organization.update'),
+  ('organization_administrator', 'member.read'),
+  ('organization_administrator', 'member.invite'),
+  ('organization_administrator', 'member.revoke'),
+  ('organization_administrator', 'audit.read.organization'),
+  ('organization_administrator', 'privacy.request.create'),
+  ('organization_administrator', 'privacy.request.read.own'),
+  ('event_manager', 'organization.read'),
+  ('event_manager', 'member.read'),
+  ('event_manager', 'privacy.request.create'),
+  ('event_manager', 'privacy.request.read.own'),
+  ('financial_operator', 'organization.read'),
+  ('financial_operator', 'member.read'),
+  ('financial_operator', 'privacy.request.create'),
+  ('financial_operator', 'privacy.request.read.own'),
+  ('collaborator', 'organization.read'),
+  ('collaborator', 'privacy.request.create'),
+  ('collaborator', 'privacy.request.read.own'),
+  ('supplier', 'privacy.request.create'),
+  ('supplier', 'privacy.request.read.own'),
+  ('service_provider', 'privacy.request.create'),
+  ('service_provider', 'privacy.request.read.own'),
+  ('photographer', 'privacy.request.create'),
+  ('photographer', 'privacy.request.read.own'),
+  ('sponsor', 'privacy.request.create'),
+  ('sponsor', 'privacy.request.read.own'),
+  ('participant', 'privacy.request.create'),
+  ('participant', 'privacy.request.read.own')
+) as m(role_code, perm_code)
+join public.roles r on r.code = m.role_code
+join public.permissions p on p.code = m.perm_code
+on conflict (role_id, permission_id) do nothing;
 ```
 
 ### Migration C — Administração global (`platform_admins`)
@@ -242,10 +312,10 @@ create policy "invitation_roles_read_managers" on public.invitation_roles
   );
 ```
 
-**RPCs transacionais a incluir na execução:**
-- `create_invitation(org uuid, invite_email text, role_codes text[], token_hash text, expires_at timestamptz)`: exige `can_manage_organization(org)`, proíbe `master_administrator` e `organization_owner`, normaliza e-mail e registra `audit_logs`.
-- `revoke_invitation(invitation_id uuid)`: exige `can_manage_organization(org)`, atualiza status para `revoked` e registra `audit_logs`.
-- `accept_invitation(raw_token_hash text)`: verifica `status = 'pending'`, `expires_at > now()`, correspondência exata com `auth.jwt() ->> 'email'`, cria/reativa `organization_members`, copia `invitation_roles` → `member_roles`, marca `accepted_at = now()` e registra `audit_logs`.
+**RPCs transacionais (todas `SECURITY DEFINER`, `set search_path = public`, `revoke all ... from public; grant execute ... to authenticated;`):**
+- `create_invitation(org uuid, invite_email text, role_codes text[], token_hash text, expires_at timestamptz)`: exige `can_manage_organization(org)`, valida `token_hash` não vazio e `expires_at > now()`, proíbe `master_administrator`, `organization_owner` e `participant`, normaliza e-mail com `lower(trim(...))`, grava `invitations` + `invitation_roles` e registra `audit_logs` (`action = 'invitation.created'`, sem expor `token_hash`).
+- `revoke_invitation(target_invitation_id uuid)`: exige `can_manage_organization(org)` da linha alvo, exige `status = 'pending'`, atualiza status para `'revoked'` e registra `audit_logs` (`action = 'invitation.revoked'`).
+- `accept_invitation(raw_token_hash text)`: verifica `status = 'pending'`, `expires_at > now()`, correspondência exata com `lower(coalesce(auth.jwt() ->> 'email', ''))`, cria/reativa `organization_members`, copia `invitation_roles` → `member_roles` (`on conflict do nothing`), marca `status = 'accepted'` + `accepted_at = now()` e registra `audit_logs` (`action = 'invitation.accepted'`).
 
 ### Migration E — Leads comerciais e direitos LGPD
 
