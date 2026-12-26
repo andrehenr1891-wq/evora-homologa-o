@@ -19,13 +19,20 @@
 
 ## 2. Pré-requisitos e ordem de execução
 
-1. Confirmar projeto independente de homologação no Lovable Cloud.
+1. Confirmar projeto independente de homologação no Lovable Cloud (`tjzdryjssynpxtxnsdcw`, distinto de produção `wcmedqcbcijaasuuiysd`).
 2. Aplicar **Migration A** (evolução aditiva de `profiles`, `organizations`, `audit_logs`).
-3. Aplicar **Migration B** (catálogo RBAC `roles`, `permissions`, `role_permissions`, `member_roles` + seeds idempotentes `ON CONFLICT DO NOTHING`).
-4. Aplicar **Migration C** (`platform_admins` + helper `is_platform_admin()` em `SECURITY DEFINER` com `search_path = public`).
-5. Aplicar **Migration D** (`invitations`, `invitation_roles` + RPCs transacionais `create_invitation`, `revoke_invitation`, `accept_invitation`).
-6. Aplicar **Migration E** (`crm_leads` + `privacy_requests` + RPCs seguras).
-7. Regenerar `src/integrations/supabase/types.ts` pelo Lovable e executar bateria de testes RLS A/B em homologação.
+3. Aplicar **Migration B** (catálogo RBAC `roles`, `permissions`, `role_permissions`, `member_roles` + seeds idempotentes `ON CONFLICT DO NOTHING` + ponte com `user_roles`).
+4. Aplicar **Migration C** (`platform_admins` + `is_platform_admin()` + `has_org_permission()` + políticas `SELECT` sem recursão + `bootstrap_first_platform_admin()` restrito a `service_role`).
+5. Aplicar **Migration D** (`invitations`, `invitation_roles` + RPCs transacionais `create_invitation`, `revoke_invitation`, `accept_invitation`, `set_member_role`, `revoke_member_role`).
+6. Aplicar **Migration E** (`crm_leads` + `privacy_requests` + RPC `submit_crm_lead()` com validação e anti-duplicidade/spam).
+7. Verificar efetivamente tabelas, índices, funções, grants e políticas RLS no banco remoto `tjzdryjssynpxtxnsdcw`, regenerar `src/integrations/supabase/types.ts` pelo Lovable e executar bateria de testes RLS A/B em homologação.
+
+## 2.1. Requisitos obrigatórios das funções `SECURITY DEFINER` e políticas RLS
+
+- Todas as funções `SECURITY DEFINER` devem fixar `set search_path = public` e qualificar explicitamente tabelas/funções com `public.` e `auth.`.
+- Revogar execução de `PUBLIC`, `anon` e `authenticated` por padrão (`revoke all on function ... from public, anon, authenticated;`), concedendo `execute` apenas aos papéis estritamente necessários.
+- Nunca confiar em `actor_id`, `user_id` ou privilégios vindos do cliente: usar `auth.uid()` internamente.
+- Evitar recursão em políticas RLS encapsulando consultas administrativas/organizacionais em `public.is_platform_admin()` e `public.has_org_permission(org uuid, perm_code text)`.
 
 ## 3. SQL proposto para revisão
 
@@ -252,18 +259,71 @@ as $$
   );
 $$;
 
-revoke all on function public.is_platform_admin() from public;
+revoke all on function public.is_platform_admin() from public, anon;
 grant execute on function public.is_platform_admin() to authenticated;
 
+create or replace function public.has_org_permission(org uuid, perm_code text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.organization_members om
+    join public.member_roles mr on mr.member_id = om.id
+    join public.role_permissions rp on rp.role_id = mr.role_id
+    join public.permissions p on p.id = rp.permission_id
+    where om.organization_id = org
+      and om.user_id = auth.uid()
+      and om.active = true
+      and p.code = perm_code
+  );
+$$;
+
+revoke all on function public.has_org_permission(uuid, text) from public, anon;
+grant execute on function public.has_org_permission(uuid, text) to authenticated;
+
+-- Políticas de leitura sem recursão para Master Admin (mantendo isolamento entre organizações)
 drop policy if exists "platform_admins_read_self_or_admin" on public.platform_admins;
 create policy "platform_admins_read_self_or_admin" on public.platform_admins
   for select to authenticated
   using (user_id = auth.uid() or public.is_platform_admin());
+
+drop policy if exists "profiles_admin_read" on public.profiles;
+create policy "profiles_admin_read" on public.profiles
+  for select to authenticated
+  using (id = auth.uid() or public.is_platform_admin());
+
+drop policy if exists "organizations_admin_read" on public.organizations;
+create policy "organizations_admin_read" on public.organizations
+  for select to authenticated
+  using (public.is_platform_admin());
+
+drop policy if exists "organization_members_admin_read" on public.organization_members;
+create policy "organization_members_admin_read" on public.organization_members
+  for select to authenticated
+  using (public.is_platform_admin());
+
+drop policy if exists "member_roles_admin_read" on public.member_roles;
+create policy "member_roles_admin_read" on public.member_roles
+  for select to authenticated
+  using (public.is_platform_admin());
+
+drop policy if exists "audit_logs_admin_read" on public.audit_logs;
+create policy "audit_logs_admin_read" on public.audit_logs
+  for select to authenticated
+  using (public.is_platform_admin());
 ```
 
-**Bootstrap seguro do primeiro Master Administrator:**
+**Bootstrap seguro do primeiro Master Administrator (`public.bootstrap_first_platform_admin(target_user_id uuid)`):**
 - Nenhuma senha fixa e nenhuma conta padrão.
-- Executado uma única vez no servidor (SQL console administrativo / `service_role` auditado) para uma conta real já com e-mail verificado, gravando simultaneamente linha em `audit_logs` com `action = 'platform_admin.granted'` e `organization_id = null`.
+- `SECURITY DEFINER`, `set search_path = public`, tabelas qualificadas (`public.platform_admins`, `public.profiles`, `public.audit_logs`, `auth.users`).
+- `revoke all on function public.bootstrap_first_platform_admin(uuid) from public, anon, authenticated;` e `grant execute ... to service_role;` (executado exclusivamente por operação administrativa confiável no servidor).
+- Falha se já existir qualquer registro em `public.platform_admins` (impede repetição).
+- Exige conta real em `auth.users` com `email_confirmed_at is not null` e perfil existente em `public.profiles`.
+- Grava simultaneamente em `public.audit_logs` (`organization_id = null`, `actor_id = target_user_id`, `action = 'platform_admin.bootstrapped'`, `target_type = 'profile'`, `target_id = target_user_id::text`).
 
 ### Migration D — Convites seguros (`invitations` e `invitation_roles`)
 
@@ -312,10 +372,11 @@ create policy "invitation_roles_read_managers" on public.invitation_roles
   );
 ```
 
-**RPCs transacionais (todas `SECURITY DEFINER`, `set search_path = public`, `revoke all ... from public; grant execute ... to authenticated;`):**
-- `create_invitation(org uuid, invite_email text, role_codes text[], token_hash text, expires_at timestamptz)`: exige `can_manage_organization(org)`, valida `token_hash` não vazio e `expires_at > now()`, proíbe `master_administrator`, `organization_owner` e `participant`, normaliza e-mail com `lower(trim(...))`, grava `invitations` + `invitation_roles` e registra `audit_logs` (`action = 'invitation.created'`, sem expor `token_hash`).
-- `revoke_invitation(target_invitation_id uuid)`: exige `can_manage_organization(org)` da linha alvo, exige `status = 'pending'`, atualiza status para `'revoked'` e registra `audit_logs` (`action = 'invitation.revoked'`).
-- `accept_invitation(raw_token_hash text)`: verifica `status = 'pending'`, `expires_at > now()`, correspondência exata com `lower(coalesce(auth.jwt() ->> 'email', ''))`, cria/reativa `organization_members`, copia `invitation_roles` → `member_roles` (`on conflict do nothing`), marca `status = 'accepted'` + `accepted_at = now()` e registra `audit_logs` (`action = 'invitation.accepted'`).
+**RPCs transacionais (todas `SECURITY DEFINER`, `set search_path = public`, tabelas qualificadas `public.*`, `revoke all ... from public, anon; grant execute ... to authenticated;`):**
+- `public.create_invitation(org uuid, invite_email text, role_codes text[], token_hash text, expires_at timestamptz)`: exige `public.has_org_permission(org, 'member.invite')`, usa `auth.uid()` como `invited_by`, valida `token_hash` não vazio e `expires_at > now()`, proíbe `master_administrator`, `organization_owner` e `participant`, normaliza e-mail com `lower(trim(...))`, evita convite pendente duplicado para mesmo `(org, email)`, grava `public.invitations` + `public.invitation_roles` e registra `public.audit_logs` (`action = 'invitation.created'`, sem expor `token_hash`).
+- `public.revoke_invitation(target_invitation_id uuid)`: exige `public.has_org_permission(org, 'member.revoke')`, exige `status = 'pending'`, atualiza status para `'revoked'` e registra `public.audit_logs` (`action = 'invitation.revoked'`).
+- `public.accept_invitation(raw_token_hash text)`: verifica `status = 'pending'`, `expires_at > now()`, correspondência exata com `lower(coalesce(auth.jwt() ->> 'email', ''))`, cria/reativa `public.organization_members`, copia `public.invitation_roles` → `public.member_roles` (`on conflict do nothing`), marca `status = 'accepted'` + `accepted_at = now()` e registra `public.audit_logs` (`action = 'invitation.accepted'`).
+- `public.set_member_role(target_member_id uuid, role_code text)` e `public.revoke_member_role(target_member_id uuid, role_code text)`: transacionais; bloqueiam autoelevação (`target_member.user_id = auth.uid()`), bloqueiam concessão de `master_administrator`, `organization_owner` e `participant` por operação organizacional, exigem `public.has_org_permission(org, 'member.invite')` / `'member.revoke'` (ou `public.is_platform_admin()` conforme escopo), impedem concessão de papel superior ao do solicitante e gravam em `public.audit_logs`.
 
 ### Migration E — Leads comerciais e direitos LGPD
 
@@ -380,6 +441,11 @@ drop policy if exists "privacy_requests_update_admin" on public.privacy_requests
 create policy "privacy_requests_update_admin" on public.privacy_requests
   for update to authenticated using (public.is_platform_admin()) with check (public.is_platform_admin());
 ```
+
+**RPC controlada de leads (`public.submit_crm_lead(...)`):**
+- `SECURITY DEFINER`, `set search_path = public`, tabelas qualificadas (`public.crm_leads`), `revoke all ... from public; grant execute ... to anon, authenticated;` (ou chamada exclusiva via server function com `service_role` + rate limit).
+- Valida tamanhos/formatos de `name`, `email` (`lower(trim(...))`), `need` (mín. 10 chars), `privacy_notice_version` e `estimated_participants > 0`.
+- Proteção contra spam, abuso e duplicidade: rejeita reenvio do mesmo `lower(email)` em janela recente (ex.: últimos 10 minutos) e registra apenas dados necessários, sem permitir `SELECT` público em `public.crm_leads`.
 
 ## 4. Reversão e segurança
 
