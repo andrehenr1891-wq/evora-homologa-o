@@ -16,6 +16,7 @@ dist-ssr
 .nitro
 test-results/
 playwright-report/
+supabase/.temp/
 *.local
 
 # Wrangler / Cloudflare
