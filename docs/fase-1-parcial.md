@@ -48,6 +48,14 @@ Verificações: 4 testes locais aprovados (roteamento e validação de entrada);
 
 As regras de organização já têm verificação em função autenticada e no banco; papéis não são graváveis por usuários comuns. O escopo é inicial, não a matriz RBAC completa. Convites, membros/admin e formulário continuam não implementados. Identidade visual aprovada e manual v1.0 completo; prova de impressão pendente. Próximo avanço depende de definição dos ambientes para validar persistência, sem avançar à Fase 2.
 
+## Atualização — remediação técnica da Fase 1
+
+Executadas todas as melhorias locais possíveis sem alterar produção nem iniciar a Fase 2: páginas institucionais e minutas legais criadas dentro de `SiteShell` (sem formulários simulados); `.prettierrc` ajustado (`endOfLine: "auto"`); `.inputValidator()` substituído por `.validator()`; `SessionContext`/`useSession` separados de `SessionProvider` para eliminar avisos React Refresh; ESLint configurado para ignorar arquivos gerados e desabilitar `react-refresh/only-export-components` apenas em `src/components/ui/**`; criado `.env.example` sem segredos; criado plano SQL revisável em `docs/plano-migracao-fase-1.md`; criado módulo RBAC puro e testável em `src/modules/identity/rbac.ts` (`src/test/rbac.test.ts`); instalado e configurado `@playwright/test` (`playwright.config.ts`, `tests/e2e/public-routes.spec.ts`, somente leitura). Migrations, testes com gravação, isolamento A/B e Master Admin real continuam bloqueados até a criação do projeto independente de homologação.
+
+## Atualização — exclusão das páginas Identidade e Sistema visual
+
+A pedido explícito do usuário, foram excluídas as rotas públicas `/marca` (`src/routes/marca.tsx`) e `/sistema-visual` (`src/routes/sistema-visual.tsx`), removidos os links correspondentes do cabeçalho, rodapé e página inicial, removidos estilos exclusivos dessas páginas em `src/styles.css` e adicionados testes de roteamento garantindo que ambas as rotas não existam mais. Os ativos vetoriais e PNG em `public/brand/`, o `public/favicon.svg`, o gerador `scripts/brand/build_brand.py` e o documento `docs/manual-de-marca.md` foram preservados.
+
 ## Atualização — estratégia de isolamento aprovada
 
 Em 26/12/2026 André aprovou homologação em projeto independente, considerando possíveis custos adicionais de uso. O projeto atual fica reservado para produção. A decisão substitui o adiamento de homologação separada registrado na entrega inicial; não encerra a Fase 1.

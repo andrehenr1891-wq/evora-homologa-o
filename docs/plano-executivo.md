@@ -1,12 +1,12 @@
 # Plano executivo revisado — EVORA
 
-Estado: Fase 0 documental revisada, aguardando aprovação explícita. Não autoriza avanço automático entre fases.
+Estado: Fase 0 documental aprovada por André; Fase 1 em andamento (parcial, não concluída). Não autoriza avanço automático entre fases.
 
 ## Objetivo e limites
 
 Construir o ecossistema integrado Platform, Tickets, Market e Production. Preservar o prompt: funcionalidades reais, dados persistentes, isolamento por organização, dinheiro íntegro, testes e documentação. Não construir todos os módulos de uma vez; não prometer clientes, métricas ou integrações inexistentes.
 
-A base existente é TanStack Start/React/TypeScript/Tailwind, com documentos e arquivos de marca. A página inicial ainda é a do template. Lovable Cloud não está ativado segundo a configuração do projeto. Os arquivos de marca e tokens existentes não comprovam um Design System ou produto concluído. Nesta revisão não foram executados testes de funcionalidades nem consultadas conexões externas.
+A base existente é TanStack Start/React/TypeScript/Tailwind com `SiteShell` compartilhado, páginas institucionais iniciais e minutas legais (`/`, `/sobre`, `/planos`, `/contato`, `/ajuda`, `/produtos/$slug`, `/termos`, `/privacidade`, `/cookies`, `/cancelamento`), autenticação única (`/auth`, `/reset-password`) e gestão inicial de organizações (`/organizacoes`). As páginas públicas `/marca` e `/sistema-visual` foram excluídas a pedido explícito do usuário, preservando os arquivos vetoriais em `public/brand/` e o [manual de marca](manual-de-marca.md). Lovable Cloud está ativado no projeto atual (reservado para produção), com as 5 tabelas iniciais (`organizations`, `organization_members`, `profiles`, `user_roles`, `audit_logs`), mas testes com gravação permanecem bloqueados até comprovação da homologação independente (P03 aprovada).
 
 ## Arquitetura proposta
 
@@ -49,7 +49,7 @@ As fases 4 e 7 não precisam de pagamento para fluxo comercial documental, mas q
 
 O board enviado orienta símbolo E curvo, lettering EVORA, gradiente controlado e ambiente tecnológico. Cores: Midnight #0B1220, Navy #111C32, Cyan #06B6D4, Blue #2563EB, Violet #7C3AED, White #F8FAFC e Muted #94A3B8; cores semânticas conforme prompt. Montserrat para títulos, Inter para interface e JetBrains Mono para dados técnicos. Tema escuro inicial e claro alternativo.
 
-Fase 0 apresenta essa direção. Fase 1 valida logotipo horizontal/vertical/isolado/mono/negativo/claro/escuro, favicon, ícone e versão documental; SVG vetorial real e PNG nos tamanhos necessários. Manual: construção, proteção, redução mínima, cores, fontes e aplicações corretas/incorretas. Design System: tokens, campos, botões, menus, modais, tabelas, gráficos e estados de carregamento/vazio/erro. Números e telas ilustrativas do board não são dados reais.
+Fase 0 apresentou a direção. Fase 1 aprovou a identidade visual atual e preservou o logotipo horizontal/vertical/isolado/mono/negativo/claro/escuro, favicon, ícone e versão documental em `public/brand/` e o manual v1.0 em `docs/manual-de-marca.md` (prova de impressão pendente; INPI/domínio/redes não verificados). As páginas públicas `/marca` e `/sistema-visual` foram excluídas a pedido do usuário. Os tokens de cor, tipografia e componentes shadcn/ui seguem em `src/styles.css` e `src/components/ui/`. Números e telas ilustrativas do board não são dados reais.
 
 ## Banco e permissões
 

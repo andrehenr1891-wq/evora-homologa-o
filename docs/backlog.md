@@ -26,8 +26,8 @@ Hardening (11) fecha o escopo que será lançado
 3. Criar organização, seletor de organização e convites.
 4. Perfis e permissões verificados no servidor e no banco.
 5. Painel EVORA: organizações, pessoas, solicitações e auditoria.
-6. Design system: componentes, tema escuro e claro, página de referência.
-7. Site: início, sobre, quatro produtos, planos, contato, ajuda e páginas legais marcadas como minuta até a revisão jurídica.
+6. Design system: componentes, tema escuro e claro (página pública de referência `/sistema-visual` removida a pedido do usuário).
+7. Site: início, sobre, quatro produtos (`/produtos/$slug`), planos (referência), contato (status aguardando `crm_leads`), ajuda e páginas legais marcadas como minuta até a revisão jurídica.
 8. "Solicitar demonstração" gravando em `crm_leads`.
 9. Testes de permissão, isolamento e fluxo de cadastro.
 10. Relatório da fase e pedido de aprovação.

@@ -33,6 +33,11 @@ Uma compilação aprovada não prova que o sistema funciona. Cada critério de a
 - Defeito corrigido ganha um teste que falhava antes da correção.
 - Recurso sem evidência é classificado como "Implementado, não validado".
 
+## Atualização técnica (Fase 1 em andamento)
+
+- **Unitários e roteamento (`bun run test --maxWorkers=2`):** cobrem validação de organizações (`identity.test.ts`), roteamento ativo/negativo das rotas excluídas (`app-routing.test.tsx`) e catálogo/autorização RBAC dos 11 perfis (`rbac.test.ts`).
+- **E2E (`playwright.config.ts` e `tests/e2e/public-routes.spec.ts`):** suíte somente leitura configurada com `@playwright/test` para validar rotas públicas, páginas institucionais/legais, redirecionamento de `/organizacoes` sem sessão e ausência de `/marca` e `/sistema-visual`. **Testes E2E com gravação (cadastro, login real, organizações A/B, convites, Master Admin e auditoria) permanecem bloqueados até comprovação da homologação independente.**
+
 ## Evidência por fase
 
 Aplicar os critérios do plano executivo e registrar resultado, data, ambiente e evidência no relatório de fase. Nesta revisão documental não foram executados testes de funcionalidades, RLS ou E2E. O teste existente de roteamento não comprova os módulos. Cada regra implementada terá teste específico; não testar proposta como se já fosse recurso pronto.

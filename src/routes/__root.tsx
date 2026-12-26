@@ -85,16 +85,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "EVORA — O ecossistema completo de eventos" },
-      { name: "description", content: "Planeje. Conecte. Gerencie. Monetize. Ecossistema EVORA em desenvolvimento." },
+      {
+        name: "description",
+        content: "Planeje. Conecte. Gerencie. Monetize. Ecossistema EVORA em desenvolvimento.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "EVORA — O ecossistema completo de eventos" },
-      { property: "og:description", content: "Planeje. Conecte. Gerencie. Monetize. Ecossistema EVORA em desenvolvimento." },
+      {
+        property: "og:description",
+        content: "Planeje. Conecte. Gerencie. Monetize. Ecossistema EVORA em desenvolvimento.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -130,22 +139,43 @@ function RootComponent() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let active = true;
-    void supabase.auth.getSession().then(({ data }) => { if(active) { setSignedIn(Boolean(data.session)); setReady(true); } });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if(event==='PASSWORD_RECOVERY') { setRecovery(true); setSignedIn(Boolean(session)); setReady(true); return; }
-      if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT' && event !== 'USER_UPDATED') return;
-      setSignedIn(Boolean(session)); setReady(true);
-      if(event==='SIGNED_OUT') setRecovery(false);
-      if(event==='SIGNED_OUT') queryClient.clear();
-      queueMicrotask(() => { void router.invalidate(); if(event!=='SIGNED_OUT') void queryClient.invalidateQueries(); });
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active) {
+        setSignedIn(Boolean(data.session));
+        setReady(true);
+      }
     });
-    return () => { active=false; subscription.unsubscribe(); };
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setRecovery(true);
+        setSignedIn(Boolean(session));
+        setReady(true);
+        return;
+      }
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      setSignedIn(Boolean(session));
+      setReady(true);
+      if (event === "SIGNED_OUT") setRecovery(false);
+      if (event === "SIGNED_OUT") queryClient.clear();
+      queueMicrotask(() => {
+        void router.invalidate();
+        if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+      });
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, [queryClient, router]);
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <SessionProvider signedIn={signedIn} ready={ready} recovery={recovery}><Outlet /></SessionProvider>
+      <SessionProvider signedIn={signedIn} ready={ready} recovery={recovery}>
+        <Outlet />
+      </SessionProvider>
     </QueryClientProvider>
   );
 }

@@ -2,16 +2,16 @@
 
 Uma aplicação única, dividida em módulos por domínio, com um banco relacional planejado: dados de organização terão isolamento; dados pessoais, globais e comerciais EVORA terão regras próprias. Nada disso está implementado nesta fase.
 
-## Auditoria do ambiente (26/12/2026)
+## Auditoria do ambiente (atualizada em 26/12/2026)
 
 | Item | Estado encontrado |
 |---|---|
-| Projeto | Base web, documentos e arquivos de marca existentes; página inicial ainda contém o placeholder do template |
+| Projeto | Base web EVORA com páginas institucionais iniciais (`/`, `/sobre`, `/planos`, `/contato`, `/ajuda`, `/produtos/$slug` e minutas legais), `/auth`, `/reset-password` e `/organizacoes`. Páginas `/marca` e `/sistema-visual` excluídas a pedido do usuário |
 | Base existente | TanStack Start, React 19, TypeScript estrito, Tailwind CSS 4, shadcn/ui |
-| Testes | Vitest e Testing Library instalados; Playwright disponível no ambiente de desenvolvimento |
-| Banco, login e arquivos | Não ativados. Lovable Cloud disponível, entra na Fase 1 |
-| Versionamento | Git ativo |
-| Serviços externos | Nenhuma integração operacional comprovada nesta revisão; conexões externas não foram consultadas |
+| Testes | Vitest e Testing Library (unitários/roteamento/RBAC) e `@playwright/test` configurado em `playwright.config.ts` (`tests/e2e/public-routes.spec.ts`, somente leitura) |
+| Banco, login e arquivos | Lovable Cloud ativado no projeto atual (reservado para produção). Tabelas iniciais: `organizations`, `organization_members`, `profiles`, `user_roles` e `audit_logs`, com RLS e RPCs transacionais. Testes com gravação bloqueados até comprovação da homologação independente |
+| Versionamento | Git ativo (`.env` com chaves públicas/URL do projeto atualmente versionado; não há `service_role` ou segredos privados no repositório) |
+| Serviços externos | Lovable Cloud conectado; e-mail transacional, pagamentos, mapas, WhatsApp, IA e cronometragem ainda não configurados |
 | Publicação | Projeto ainda não publicado |
 
 ## Stack
@@ -52,15 +52,25 @@ Evolui a partir da estrutura do documento original, ajustada às convenções do
 ```text
 src/
   routes/                páginas e rotas de API
-    index.tsx            site
-    entrar.tsx           login único
-    _authenticated/      organizador, fornecedor, participante
-    _authenticated/admin painel EVORA
-    api/public/          webhooks assinados
-  modules/<dominio>/     regras, validação e componentes do domínio
-  components/ui/         design system
-  components/brand/      logotipo
-  lib/                   autorização, auditoria, erros
+    index.tsx            site inicial
+    sobre.tsx            institucional
+    planos.tsx           planos de referência (cobrança indisponível)
+    contato.tsx          status do formulário comercial (aguarda crm_leads)
+    ajuda.tsx            central de ajuda inicial
+    termos.tsx           minuta legal
+    privacidade.tsx      minuta LGPD
+    cookies.tsx          minuta de cookies
+    cancelamento.tsx     minuta de cancelamento e reembolso
+    produtos/$slug.tsx   páginas planejadas (platform, tickets, market, production)
+    auth.tsx             login único, cadastro e recuperação
+    reset-password.tsx   redefinição de senha via link de recuperação
+    _authenticated/      layout protegido (organizacoes.tsx iniciado)
+    api/public/          webhooks assinados (fases futuras)
+  modules/<dominio>/     regras, validação e sessão do domínio (identity iniciado)
+  components/ui/         componentes shadcn/ui
+  components/brand/      SiteShell e ativos/referências
+  components/institutional/ cabeçalhos e seções reutilizáveis das páginas institucionais
+  lib/                   server functions, utilitários e catálogo de produtos
 docs/                    documentação que reflete o código
 scripts/brand/           gerador dos arquivos de marca
 ```
@@ -84,4 +94,4 @@ scripts/brand/           gerador dos arquivos de marca
 
 A prévia e a publicação de um mesmo projeto compartilham dados. Uma prévia ou um rascunho não será tratado como isolamento suficiente de serviços. Antes de testar persistência, comprovar separação de dados, contas, arquivos, credenciais e serviços e obter autorização explícita para os testes. Não usar dados reais sem autorização. A aprovação da estratégia não comprova isolamento nem provisionamento. Procedimento e critérios em [Isolamento de ambientes](isolamento-de-ambientes.md).
 
-A árvore de diretórios acima é proposta, não inventário de páginas implementadas. A aprovação do plano não confirma disponibilidade de serviços externos.
+A árvore de diretórios acima reflete a base atual em `src/`, indicando explicitamente os itens ainda previstos para fases futuras. A aprovação do plano não confirma disponibilidade de serviços externos.

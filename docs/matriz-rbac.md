@@ -1,6 +1,6 @@
 # Matriz RBAC proposta — P11
 
-Estado: planejada, não implementada. Negar por padrão. Perfis são conjuntos de permissões, não uma escala linear de autoridade. Uma pessoa pode ter diferentes perfis por organização.
+Estado: contrato de domínio da Fase 1 implementado em `src/modules/identity/rbac.ts` (com testes unitários em `src/test/rbac.test.ts`); tabelas `roles`, `permissions`, `role_permissions`, `member_roles`, `platform_admins` e `invitations` ainda aguardam migration em homologação (ver [plano de migração](plano-migracao-fase-1.md)). Negar por padrão. Perfis são conjuntos de permissões, não uma escala linear de autoridade. Uma pessoa pode ter diferentes perfis por organização.
 
 Legenda: O = organização ativa; E = evento atribuído; P = próprios dados ou vínculo contratado; G = administração global EVORA; — = negado. C = consultar; A = criar/alterar; AP = aprovar; PUB = publicar; EX = exportar. A não inclui apagar histórico financeiro.
 

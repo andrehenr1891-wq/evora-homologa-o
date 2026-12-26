@@ -53,6 +53,13 @@ Levar apenas alterações aprovadas de código e estrutura, nunca contas, dados 
 
 O uso de outro Lovable Cloud pode consumir créditos adicionais. A aprovação considera essa possibilidade, mas não define teto, não revalida preços nem autoriza contratação de serviços externos. Orçamento P08 permanece pendente.
 
+## Checklist rápido de criação (ação manual do proprietário)
+
+1. No editor do Lovable, abra o projeto atual → **Settings → General → Project actions → Remix project**.
+2. Crie um projeto independente (sugestão: `EVORA — Homologação`) e confirme que possui **Lovable Cloud próprio** (outro `SUPABASE_PROJECT_ID`, URL e chaves).
+3. Confira separadamente: banco vazio de registros reais, Auth (URLs de redirecionamento e OAuth Google próprios), Storage vazio, segredos de teste e e-mail restrito a caixas de teste.
+4. Informe o nome/link do projeto criado para executarmos as migrations de [plano-migracao-fase-1.md](plano-migracao-fase-1.md) e, somente após autorização explícita, a bateria de testes A/B.
+
 ## Fontes de plataforma
 
 - [Prévia e publicação](https://docs.lovable.dev/features/projects/preview)

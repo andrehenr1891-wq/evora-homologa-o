@@ -3,6 +3,11 @@
 - [x] Fase 0: documentos e plano revisado aprovados por André
 - [x] Fase 1: ativar Lovable Cloud após aprovação (sem tabelas ou testes de dados)
 - [x] Fase 1: apresentação visual, referência de marca e controles nos dois temas
+- [x] Fase 1: páginas públicas Identidade (`/marca`) e Sistema visual (`/sistema-visual`) excluídas a pedido do usuário (ativos vetoriais em `public/brand/` e [manual de marca](docs/manual-de-marca.md) preservados)
+- [x] Fase 1: páginas institucionais iniciais (`/sobre`, `/planos`, `/contato`, `/ajuda`, `/produtos/$slug` e minutas legais `/termos`, `/privacidade`, `/cookies`, `/cancelamento`) com aviso de indisponibilidade/minuta e sem formulários simulados
+- [x] Fase 1: documentação principal (`arquitetura.md`, `plano-executivo.md`, `modelo-de-dados.md`, `README.md`) sincronizada com o código real
+- [x] Fase 1: módulo RBAC de domínio (`src/modules/identity/rbac.ts`), testes unitários (`src/test/rbac.test.ts`), `.env.example`, plano SQL revisável (`docs/plano-migracao-fase-1.md`) e configuração Playwright (`playwright.config.ts`, somente leitura)
+- [x] Fase 1: lint (`eslint .`), checagem de tipos (`tsc --noEmit`), build e testes unitários aprovados sem avisos React Refresh ou `inputValidator`
 - [x] Fase 1: manual de marca v1.0 e regras propostas de proteção, redução e aplicação
 - [x] Fase 1: identidade atual aprovada por André em 26/12/2026
 - [ ] Produção impressa: prova e confirmação dos limites propostos — depende de material e processo de impressão

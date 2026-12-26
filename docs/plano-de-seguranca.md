@@ -44,6 +44,12 @@ Exportação e exclusão de conta entram na Fase 1 como solicitação registrada
 
 A configuração, frequência, retenção e cobertura das cópias serão verificadas após ativar Lovable Cloud. Não há backup operacional comprovado nesta fase. Planejar cópia de banco e arquivos, preservação do código e recuperação das configurações; definir RPO e RTO com o responsável. Executar restauração em ambiente isolado antes de qualquer piloto com dados reais e repetir na Fase 11.
 
+## Revisão de `.env`, segredos e configuração (Fase 1)
+
+- `.env` local contém apenas chaves públicas/identificadores de projeto (`SUPABASE_PROJECT_ID`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `VITE_SUPABASE_PROJECT_ID`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_URL`). Nenhum segredo privado (`SUPABASE_SERVICE_ROLE_KEY`, `LOVABLE_API_KEY`, chaves privadas) foi encontrado em arquivos versionados.
+- Criado `.env.example` sem valores secretos documentando a separação entre variáveis `VITE_*` (navegador) e exclusivas do servidor.
+- `.env` não foi removido do Git neste ciclo para preservar a compatibilidade do preview no Lovable Cloud até confirmação de injeção de variáveis no ambiente de execução.
+
 ## Gate pré-operacional
 
 Antes de dados reais: isolamento e permissões testados, monitoramento de erros sem segredos, contato responsável por incidentes, política de retenção e revisão jurídica dos fluxos utilizados, cópias e restauração comprovadas. Antes de cobrança: contrato, taxas, reembolsos, repasses e conciliação validados. Nenhuma fase antecipada dispensa esse gate.

@@ -1,8 +1,20 @@
 # Modelo de dados inicial
 
-O modelo abaixo é conceitual e proposto, não um esquema implementado. Só as tabelas da fase em andamento são criadas; as demais entram com o módulo que as usa.
+## Estado real atual (schema gerado em `src/integrations/supabase/types.ts`)
 
-## Fase 1: tabelas a criar
+| Tabela / Enum | Colunas atuais | Situação |
+|---|---|---|
+| `profiles` | `id`, `display_name`, `preferences`, `created_at` | Criada (faltam `phone` e `updated_at`) |
+| `organizations` | `id`, `name`, `created_at`, `updated_at` | Criada (faltam `slug` e `status`) |
+| `organization_members` | `id`, `organization_id`, `user_id`, `active`, `created_at` | Criada |
+| `user_roles` | `id`, `organization_id`, `user_id`, `role` (`owner \| administrator \| collaborator`) | Criada (enum inicial; matriz RBAC completa de 11 perfis ainda pendente) |
+| `audit_logs` | `id`, `organization_id`, `actor_id`, `action`, `occurred_at` | Criada (faltam `target_type`, `target_id` e `metadata` sanitizada) |
+
+Funções RPC atuais: `can_manage_organization`, `create_organization`, `current_organization_ids`, `rename_organization`. Políticas RLS instaladas, porém **não validadas com testes de gravação** (aguarda homologação independente).
+
+## Fase 1: tabelas alvo ainda pendentes de migration
+
+As tabelas abaixo compõem o desenho alvo da Fase 1 e **ainda não existem no banco atual** (devem ser aplicadas via Lovable):
 
 | Tabela | Para que serve | Regra principal |
 |---|---|---|

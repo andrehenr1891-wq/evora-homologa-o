@@ -4,7 +4,7 @@ Planeje. Conecte. Gerencie. Monetize.
 
 ## Estado atual
 
-Fase 0 documental aprovada. Fase 1 iniciada: apresentação pública, identidade proposta e referência visual nos dois temas. Há arquivos SVG/PNG e tokens de identidade preparados, não uma plataforma funcional validada. Lovable Cloud foi ativado após aprovação; há estrutura de organizações, membros, papéis, auditoria e perfis privados. Login, cadastro, recuperação, saída, seleção/criação e alteração de organizações estão implementados, mas não validados com persistência. André aprovou homologação em projeto independente; criação e comprovação de isolamento ainda pendentes. Testes com gravação continuam bloqueados até essa comprovação e autorização explícita. Não anunciar recursos futuros como disponíveis.
+Fase 0 documental aprovada. Fase 1 em andamento (parcial, não concluída): site institucional inicial (`/`, `/sobre`, `/planos`, `/contato`, `/ajuda`, `/produtos/$slug` e minutas legais), ativos SVG/PNG em `public/brand/` e tokens nos dois temas. As páginas públicas `/marca` (Identidade) e `/sistema-visual` (Sistema visual) foram excluídas a pedido do usuário. Lovable Cloud está ativado com estrutura inicial (`organizations`, `organization_members`, `profiles`, `user_roles`, `audit_logs`). Login, cadastro, recuperação, saída, seleção/criação e alteração de organizações estão implementados, mas não validados com persistência. André aprovou homologação em projeto independente; criação e comprovação de isolamento ainda pendentes. Testes com gravação continuam bloqueados até essa comprovação e autorização explícita. Não anunciar recursos futuros como disponíveis.
 
 ## Planejamento
 

@@ -1,0 +1,50 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("EVORA public read-only routes", () => {
+  test("home renders without links to removed /marca or /sistema-visual pages", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page).toHaveTitle(/EVORA/);
+    await expect(page.locator('a[href="/marca"]')).toHaveCount(0);
+    await expect(page.locator('a[href="/sistema-visual"]')).toHaveCount(0);
+  });
+
+  test("removed /marca and /sistema-visual return not found view", async ({ page }) => {
+    for (const removedPath of ["/marca", "/sistema-visual"]) {
+      await page.goto(removedPath);
+      await expect(page.getByText("404")).toBeVisible();
+    }
+  });
+
+  test("institutional, product, and legal draft routes load cleanly", async ({ page }) => {
+    for (const route of [
+      "/sobre",
+      "/planos",
+      "/contato",
+      "/ajuda",
+      "/produtos/platform",
+      "/produtos/tickets",
+      "/produtos/market",
+      "/produtos/production",
+      "/termos",
+      "/privacidade",
+      "/cookies",
+      "/cancelamento",
+    ]) {
+      await page.goto(route);
+      await expect(page.locator("h1")).toBeVisible();
+    }
+  });
+
+  test("protected /organizacoes redirects unauthenticated users to /auth", async ({ page }) => {
+    await page.goto("/organizacoes");
+    await expect(page).toHaveURL(/\/auth/);
+    await expect(page.getByRole("heading", { name: /Bem-vindo à EVORA/i })).toBeVisible();
+  });
+
+  test("reset password page without recovery link shows guidance", async ({ page }) => {
+    await page.goto("/reset-password");
+    await expect(page.getByText(/Abra o link de recuperação/i)).toBeVisible();
+  });
+});

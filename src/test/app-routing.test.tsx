@@ -14,4 +14,35 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches institutional, product, legal, and auth routes", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    for (const path of [
+      "/auth",
+      "/reset-password",
+      "/organizacoes",
+      "/sobre",
+      "/planos",
+      "/contato",
+      "/ajuda",
+      "/termos",
+      "/privacidade",
+      "/cookies",
+      "/cancelamento",
+      "/produtos/platform",
+      "/produtos/tickets",
+      "/produtos/market",
+      "/produtos/production",
+    ]) {
+      expect(router.matchRoutes(path).at(-1)?.routeId).not.toBe(rootRouteId);
+    }
+  });
+
+  it("does not expose removed /marca and /sistema-visual pages", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/marca").at(-1)?.routeId).toBe(rootRouteId);
+    expect(router.matchRoutes("/sistema-visual").at(-1)?.routeId).toBe(rootRouteId);
+  });
 });
