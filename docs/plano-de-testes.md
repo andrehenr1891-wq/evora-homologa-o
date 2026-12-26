@@ -36,7 +36,7 @@ Uma compilação aprovada não prova que o sistema funciona. Cada critério de a
 ## Atualização técnica (Fase 1 em andamento)
 
 - **Unitários e roteamento (`bun run test --maxWorkers=2`):** cobrem validação de organizações (`identity.test.ts`), roteamento ativo/negativo das rotas excluídas (`app-routing.test.tsx`) e catálogo/autorização RBAC dos 11 perfis (`rbac.test.ts`).
-- **E2E (`playwright.config.ts` e `tests/e2e/public-routes.spec.ts`):** suíte somente leitura configurada com `@playwright/test` para validar rotas públicas, páginas institucionais/legais, redirecionamento de `/organizacoes` sem sessão e ausência de `/marca` e `/sistema-visual`. **Testes E2E com gravação (cadastro, login real, organizações A/B, convites, Master Admin e auditoria) permanecem bloqueados até comprovação da homologação independente.**
+- **E2E (`playwright.config.ts` e `tests/e2e/public-routes.spec.ts`):** Chromium instalado e suíte somente leitura **executada em 26/12/2026** com `PLAYWRIGHT_BASE_URL=http://localhost:8080 bun run test:e2e --workers=1` — **5/5 testes aprovados** (home sem links removidos, 404 em `/marca` e `/sistema-visual`, 12 rotas institucionais/produtos/minutas legais, redirecionamento de `/organizacoes` sem sessão para `/auth`, orientação em `/reset-password` sem link). **Testes E2E com gravação (cadastro, login real, organizações A/B, convites, Master Admin e auditoria) permanecem bloqueados até comprovação da homologação independente.**
 
 ## Evidência por fase
 
