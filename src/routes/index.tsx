@@ -13,7 +13,6 @@ import {
 import { SiteShell } from "@/components/brand/site-shell";
 import { Button } from "@/components/ui/button";
 import { PRODUCTS, type ProductSlug } from "@/lib/evora-products";
-import audience from "@/assets/evora-plateia.webp.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -77,7 +76,7 @@ function Home() {
         </div>
         <div className="hero-visual">
           <img
-            src={audience.url}
+            src="/images/evora-plateia.jpg"
             alt="Plateia e iluminação de um evento, imagem ilustrativa"
             width="1200"
             height="800"

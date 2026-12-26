@@ -1,13 +1,20 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("EVORA public read-only routes", () => {
-  test("home renders without links to removed /marca or /sistema-visual pages", async ({
+  test("home renders hero image and without links to removed /marca or /sistema-visual pages", async ({
     page,
   }) => {
     await page.goto("/");
     await expect(page).toHaveTitle(/EVORA/);
     await expect(page.locator('a[href="/marca"]')).toHaveCount(0);
     await expect(page.locator('a[href="/sistema-visual"]')).toHaveCount(0);
+
+    const heroImg = page.locator(".hero-visual > img");
+    await expect(heroImg).toBeVisible();
+    const imageLoaded = await heroImg.evaluate(
+      (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
+    );
+    expect(imageLoaded).toBe(true);
   });
 
   test("removed /marca and /sistema-visual return not found view", async ({ page }) => {
