@@ -51,7 +51,7 @@ function SobrePage() {
           eyebrow="SOBRE A EVORA"
           title="Uma arquitetura para conectar toda a cadeia de eventos."
           description="A EVORA nasce para reduzir a fragmentação operacional entre planejamento, orçamentos, fornecedores, patrocinadores, ingressos, credenciamento e financeiro — em uma única plataforma modular."
-          notice="Fase 1 em desenvolvimento. Não exibimos clientes, depoimentos, resultados ou módulos futuros como se já estivessem disponíveis."
+          notice="Não exibimos clientes, depoimentos, resultados ou módulos ainda não liberados como se já estivessem em operação comercial."
         />
 
         <div className="grid gap-6 md:grid-cols-3">

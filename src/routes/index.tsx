@@ -70,9 +70,6 @@ function Home() {
               </Link>
             </Button>
           </div>
-          <div className="development-note">
-            <span /> Fase 1 em desenvolvimento · Recursos ainda não disponíveis
-          </div>
         </div>
         <div className="hero-visual">
           <img
