@@ -1,131 +1,83 @@
-# Modelo de dados inicial
+# Modelo de Dados — EVORA (Fase 1 e Visão Multi-Fase)
 
-## Estado real atual (schema gerado em `src/integrations/supabase/types.ts`)
+Data de atualização: 27/12/2026  
+Ambiente alvo: **Homologação (`tjzdryjssynpxtxnsdcw`)** — PostgreSQL 17.2.
 
-| Tabela / Enum | Colunas atuais | Situação |
+---
+
+## 1. Estado Real Atual no Banco de Homologação (`tjzdryjssynpxtxnsdcw`)
+
+Conforme auditoria read-only de 27/12/2026 e schema gerado em `src/integrations/supabase/types.ts`:
+
+| Tabela / Enum | Colunas reais atuais | Situação e Achados |
 |---|---|---|
-| `profiles` | `id`, `display_name`, `preferences`, `created_at` | Criada (faltam `phone` e `updated_at`) |
-| `organizations` | `id`, `name`, `created_at`, `updated_at` | Criada (faltam `slug` e `status`) |
-| `organization_members` | `id`, `organization_id`, `user_id`, `active`, `created_at` | Criada |
-| `user_roles` | `id`, `organization_id`, `user_id`, `role` (`owner \| administrator \| collaborator`) | Criada (enum inicial; matriz RBAC completa de 11 perfis ainda pendente) |
-| `audit_logs` | `id`, `organization_id`, `actor_id`, `action`, `occurred_at` | Criada (faltam `target_type`, `target_id` e `metadata` sanitizada) |
+| `profiles` | `id`, `display_name`, `preferences`, `created_at` | Criada. Faltam `phone`, `updated_at` e trigger em `auth.users` (S1/P3). |
+| `organizations` | `id`, `name`, `created_at`, `updated_at` | Criada. Faltam `slug` e `status`. |
+| `organization_members` | `id`, `organization_id`, `user_id`, `active`, `created_at` | Criada. Falta FK `user_id -> auth.users(id)` (S5). Nota (P11): usa `active boolean`, não `status`. |
+| `user_roles` | `id`, `organization_id`, `user_id`, `role` (`owner \| administrator \| collaborator`) | Criada. Sem vínculo estrutural com `organization_members` (S6); mantida em ponte temporária até descontinuação (P2/P5). |
+| `audit_logs` | `id`, `organization_id`, `actor_id`, `action`, `occurred_at` | Criada. Já possui `audit_org_time_idx`. Faltam `target_type`, `target_id`, `metadata`, `organization_id` nullable e proteção de imutabilidade além da ausência de política (S4). |
 
-Funções RPC atuais: `can_manage_organization`, `create_organization`, `current_organization_ids`, `rename_organization`. Políticas RLS instaladas, porém **não validadas com testes de gravação** (aguarda homologação independente).
+**Funções existentes (`SECURITY DEFINER`, `search_path = public`):**
+- `can_manage_organization(uuid)`
+- `current_organization_ids()` (retorna `SETOF uuid`)
+- `create_organization(text)`
+- `rename_organization(uuid, text)`
+- `create_signup_profile()` (sem trigger em `auth.users` — S1)
 
-## Fase 1: tabelas alvo ainda pendentes de migration
+---
 
-As tabelas abaixo compõem o desenho alvo da Fase 1 e **ainda não existem no banco atual** (devem ser aplicadas via Lovable):
+## 2. Modelo Alvo da Fase 1 (Especificado em `docs/sql-proposto/`)
 
-| Tabela | Para que serve | Regra principal |
+As evoluções e novas tabelas abaixo aguardam revisão e aplicação via Lovable em homologação (`tjzdryjssynpxtxnsdcw`):
+
+| Tabela | Finalidade | Regra Principal |
 |---|---|---|
-| `profiles` | Nome, telefone e preferências da pessoa | Uma por conta; cada pessoa edita a sua |
-| `organizations` | Empresa, produtora, fornecedor | Identificador público único |
-| `organization_members` | Quem participa de qual organização | Única por pessoa e organização |
-| `roles` | Perfis de acesso | Lista mantida pela EVORA |
-| `permissions` | Ações possíveis, como `event.publish` | Lista mantida pela EVORA |
-| `role_permissions` | O que cada perfil pode fazer | Par único |
-| `member_roles` | Perfis de um participante na organização | Uma pessoa pode ter mais de um |
-| `platform_admins` | Quem é Master Administrator | Só o servidor grava |
-| `invitations` | Convites pendentes | Guarda só o resumo criptográfico do código; expira |
-| `audit_logs` | Quem fez o quê e quando | Só inclusão; ninguém edita ou apaga |
-| `crm_leads` | Pedidos do formulário de demonstração | Entrada pública validada; leitura só da equipe EVORA |
+| `profiles` | Nome, telefone, preferências e datas da pessoa | Provisionada automaticamente por trigger em `auth.users`; leitura/edição própria (+ leitura `platform_admin` consolidada, P10). |
+| `organizations` | Empresa, produtora ou fornecedor | `slug` único case-insensitive (nullable), `status` (`active \| suspended \| archived`). |
+| `organization_members` | Vínculo pessoa ↔ organização (`active boolean`) | FK para `organizations` e `auth.users(id)`; par único `(organization_id, user_id)`. |
+| `roles` | Catálogo de papéis (6 globais + 13 organizacionais) | `code` único e `scope` (`platform \| organization \| event \| self`). |
+| `permissions` | Catálogo de permissões estáveis (`domain.resource.action`) | `code` único; somente leitura para autenticados. |
+| `role_permissions` | Associação papel ↔ permissão | Chave primária `(role_id, permission_id)`. |
+| `member_roles` | Papéis organizacionais de um membro | FK `member_id -> organization_members(id)`, `role_id -> roles(id)`. Validação de escopo (P7) impede papel `platform` ou `self`. |
+| `platform_admins` | Administradores globais da plataforma EVORA | `user_id` + `role_id` (escopo `platform`), `status` (`active \| revoked`), `granted_by`, `granted_at`, `revoked_at`. Escrita restrita a `service_role`. |
+| `invitations` | Convites seguros para ingresso em organização | Armazena apenas `token_hash` (SHA-256) único, expiração e uso único. |
+| `invitation_roles` | Papéis delegáveis vinculados ao convite | Validação de escopo delegável no servidor. |
+| `audit_logs` | Trilha de auditoria global e organizacional | `organization_id` nullable, `target_type`, `target_id`, `metadata jsonb`. Imutável para `anon`/`authenticated`; índice `audit_org_time_idx` reutilizado (P8). |
+| `crm_leads` | Leads comerciais do formulário de demonstração | Entrada pública via RPC `submit_crm_lead()`; leitura/edição apenas por perfis globais autorizados. |
+| `privacy_requests` | Solicitações LGPD (`access`, `correction`, `export`, `deletion`) | Titular só cria com `status = 'open'` e campos administrativos nulos (P9); tratamento apenas por equipe EVORA autorizada. |
 
 ```text
-profiles ----< organization_members >---- organizations ----< invitations
-    |                   |                        |
-    |                   ^                        +----< audit_logs
-platform_admins    member_roles >---- roles ----< role_permissions >---- permissions
+auth.users ----(trigger)----> profiles ----< organization_members >---- organizations ----< invitations
+                                 |                   |                       |                |
+                                 v                   v                       v                v
+                          platform_admins      member_roles            audit_logs      invitation_roles
+                                 |                   |                                        |
+                                 +-----------------> roles <----------------------------------+
+                                                     |
+                                                     v
+                                              role_permissions >---- permissions
 
-crm_leads (pertence à EVORA, não a uma organização cliente)
+crm_leads (global EVORA)      privacy_requests (titular -> profiles)
 ```
 
-## Fase 2: eventos
+---
 
-`events`, `event_categories`, `event_locations`, `event_schedules`, `event_settings`, `event_documents`, `event_tasks`, `event_task_dependencies`, `event_assignments`, `event_occurrences`, `event_status_history`.
+## 3. Fases Seguintes (Roadmap do Domínio)
 
-Estados do evento: Rascunho, Em planejamento, Aguardando aprovação, Publicado, Em andamento, Concluído, Cancelado e Adiado. A mudança de estado passa por uma função no servidor, que valida a transição e grava o histórico.
+- **Fase 2 (Eventos):** `events`, `event_categories`, `event_locations`, `event_schedules`, `event_settings`, `event_documents`, `event_tasks`, `event_task_dependencies`, `event_assignments`, `event_occurrences`, `event_status_history`.
+- **Fase 3 (Orçamento e Financeiro):** `budgets`, `budget_categories`, `budget_items`, `financial_transactions`, `payable_records`, `receivable_records`, `reconciliations`.
+- **Fase 4 (Fornecedores e Patrocínio):** `supplier_profiles`, `supplier_proposals`, `sponsor_profiles`, `sponsorship_contracts`.
+- **Fase 5 (Ingressos e Pagamentos):** `ticket_types`, `ticket_batches`, `ticket_orders`, `order_items`, `tickets`, `participants`, `checkins`, `payment_transactions`, `payment_events`, `refunds`, `chargebacks`, `transfers`, `platform_fees`, `commissions`. Separação contábil estrita entre GMV, taxa de pagamento, receita EVORA e repasse.
+- **Fase 6 (Market):** `marketplace_listings`, `marketplace_proposals`, `marketplace_orders`, `reviews`.
+- **Fase 7 (Production e CRM):** `service_catalog`, `service_requests`, `crm_activities`, `crm_proposals`, `production_projects`.
+- **Fase 8 (Esportes e Fotografia):** `sports_categories`, `sports_registrations`, `bib_assignments`, `kit_assignments`, `race_results`, `photo_galleries`, `photo_assets`, `photo_orders`.
+- **Fase 10 (Assinaturas):** `plans`, `plan_features`, `subscriptions`, `subscription_items`, `billing_records`.
 
-## Fases seguintes
+---
 
-| Fase | Domínio | Tabelas do documento original |
-|---|---|---|
-| 3 | Orçamento e financeiro | `budgets`, `budget_categories`, `budget_items`, `financial_*`, `payable_records`, `receivable_records`, `reconciliations` |
-| 4 | Fornecedores e patrocínio | `supplier_*`, `sponsor_profiles`, `sponsorship_*` |
-| 5 | Ingressos e pagamentos | `ticket_*`, `order_items`, `tickets`, `participants`, `coupons`, `checkin*`, `payment_*`, `refunds`, `chargebacks`, `transfers`, `platform_fees`, `commissions` |
-| 6 | Market | `marketplace_*` |
-| 7 | Production e CRM | `service_*`, `crm_activities`, `crm_proposals`, `production_projects` |
-| 8 | Esportes e fotografia | `sports_*`, `bib_assignments`, `kit_assignments`, `race_results`, `photo_*` |
-| 10 | Assinaturas | `plans`, `plan_features`, `subscriptions`, `subscription_items`, `billing_records` |
+## 4. Regras de Integridade e Isolamento
 
-## Regras de toda tabela
-
-- Chave estrangeira, índice nas colunas usadas em filtro e restrição de unicidade onde a regra pede.
-- `organization_id` obrigatório em dados de organização, com índice.
-- `created_at` e autor; `updated_at` somente em registros mutáveis. Auditoria e eventos financeiros preservam histórico imutável.
-- Arquivamento só onde o histórico importa, como em eventos e fornecedores.
-- Migration versionada, com caminho de volta quando tecnicamente possível.
-
-## Separação financeira
-
-Cada pagamento da Fase 5 gera lançamentos distintos. O valor cheio do ingresso é GMV e nunca aparece como receita da EVORA.
-
-```text
-Compra de um ingresso (GMV)
-  -> taxa do meio de pagamento
-  -> taxa EVORA             = receita da EVORA
-  -> valor do organizador   = valor a repassar
-Reembolso e chargeback      = lançamentos próprios, ligados ao original
-```
-
-## Dicionário inicial proposto da fundação
-
-Campos são proposta para detalhamento antes da migration; não há tabela criada nesta revisão. IDs são UUID, datas usam timestamp com fuso, e-mails normalizados, valores monetários em centavos inteiros quando entrarem no domínio financeiro.
-
-| Entidade | Campos essenciais propostos | Relações, unicidade e escopo |
-|---|---|---|
-| profiles | id, display_name, phone, preferences, created_at, updated_at | id referencia identidade autenticada; leitura/edição própria, sem coluna editável de papel administrativo |
-| organizations | id, slug, name, status, created_at, updated_at | slug único; acesso depende de participação ativa; propriedade verificada pela associação |
-| organization_members | id, organization_id, user_id, status, created_at, updated_at | FK organização e perfil; único organization_id/user_id |
-| roles | id, code, scope, description | code/scope único; catálogo controlado, sem edição pelo membro |
-| permissions | id, code, description | code único por ação de domínio |
-| role_permissions | role_id, permission_id | FKs; par único; administração controlada |
-| member_roles | member_id, role_id | FKs; par único; validar escopo organizacional do papel |
-| platform_admins | user_id, status, granted_by, granted_at | FK perfil; promoção por operação administrativa restrita, nunca pelo cadastro |
-| invitations | id, organization_id, email, token_hash, invited_by, expires_at, accepted_at, status | hash único; papel concedido por vínculo de convite, não por input livre de quem aceita |
-| audit_logs | id, organization_id opcional, actor_id, action, target_type, target_id, occurred_at, metadata sanitizada | Organização para ações tenant; ações globais com permissão própria; somente inclusão |
-| crm_leads | id, name, email, phone, company, event_type, estimated_participants, need, privacy_notice_version, submitted_at, status | Pertence ao comercial EVORA; entrada pública validada; sem leitura pública; consentimento quando aplicável |
-
-Papéis de convite serão modelados por relação `invitation_roles(invitation_id, role_id)` com par único ou solução equivalente justificada, refinando a contagem inicial de tabelas. Solicitações de exportação/exclusão terão entidade restrita própria (por exemplo `privacy_requests`) para requerente, tipo, estado e datas; não gravar isso como lead comercial. A estrutura final depende da validação da Fase 1.
-
-## Sessões e comunicação
-
-- `user_sessions`: preferir sessões do serviço de autenticação; validar expiração, saída e revogação. Criar tabela própria somente se necessária para gestão de dispositivos ou requisito não coberto, sem duplicar senhas/tokens sensíveis.
-- Fase 1: modelar `notifications`, `notification_templates` e `email_logs` apenas para fluxos efetivamente usados, como convites e notificações comerciais; registrar destino, estado e referência, sem expor conteúdo ou credencial indevida.
-- Fase 5: `webhook_endpoints`, `webhook_deliveries` e `payment_events` conforme o provedor; chave idempotente única, origem validada, tentativas e estado de processamento.
-- Fase 5: distinguir `reconciliation_records` de evento do provedor e lançamento financeiro, evitando dupla contagem. Fase 9: registros de uso/custo de IA sem conteúdo confidencial desnecessário.
-
-## Mapa relacional dos demais domínios
-
-```text
-organization -> events -> schedules / tasks / occurrences / documents / assignments
-                  |         tasks -> task_dependencies
-                  +-> budgets -> budget_items -> budget_categories
-                  +-> financial_transactions -> payable / receivable / reconciliations
-                  +-> supplier_proposals -> contracts / supplier_profiles / services
-                  +-> sponsorship_contracts -> packages / deliverables / sponsor_profiles
-                  +-> ticket_types -> ticket_batches
-                  +-> ticket_orders -> order_items -> tickets -> participants / checkins
-payment_transactions -> ticket_orders / marketplace_orders / photo_orders / billing_records
-                     -> payment_events / refunds / chargebacks / transfers / fees / commissions
-checkin_devices -> checkins / checkin_sync_logs
-suppliers -> marketplace_listings -> marketplace_proposals -> marketplace_orders -> reviews
-service_catalog -> service_requests -> crm_leads -> activities / proposals / production_projects
-plans -> plan_features; organization -> subscriptions -> items / billing_records
-user -> notifications; webhook_endpoints -> webhook_deliveries
-organization / event -> photo_galleries -> photo_assets -> photo_orders
-                     -> sports_categories -> sports_registrations -> bib / kit / race_results
-```
-
-## Integridade e isolamento
-
-Relações entre registros tenant devem verificar a mesma organização, por FK composta ou validação transacional reforçada por RLS; FK simples por id não basta para impedir vínculo cruzado. Participantes e conteúdo público têm políticas próprias. Catálogos globais não recebem organization_id artificial; leads e administração EVORA são privados ao escopo da plataforma. Cada migration inclui índices de consultas, constraints, políticas, grants mínimos e testes positivos/negativos; reversão somente quando tecnicamente segura. Não apagar histórico financeiro para desfazer uma implantação.
+1. Toda tabela multi-tenant deve possuir `organization_id` indexado e políticas RLS verificando vínculo ativo em `public.organization_members`.
+2. Expressões RLS que consultam `public.current_organization_ids()` (que retorna `SETOF uuid`) devem usar `IN (SELECT public.current_organization_ids())`, nunca `= ANY(...)` (P1).
+3. Relações entre registros tenant devem validar pertencimento à mesma organização em transações `SECURITY DEFINER`.
+4. `user_roles` permanece em ponte controlada durante a Fase 1 e será descontinuada após a migração completa das consultas do frontend para `member_roles` / `has_org_permission()`.
