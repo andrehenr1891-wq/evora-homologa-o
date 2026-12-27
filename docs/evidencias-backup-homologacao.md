@@ -1,26 +1,22 @@
 # Evidências de Auditoria do Backup — Homologação
 
 Data: 27/12/2026  
-Referência histórica: Bucket privado `database_export_26_12_26`, arquivo `f71c4f38-…_261226.backup` (`422.002` bytes, `26/12/2026 23:55 UTC`).
+Referência: Bucket privado `database_export_26_12_26`, arquivo `f71c4f38-d765-44f0-92ee-0d9d4cec5a2f_261226.backup` (inspecionado a partir do arquivo `bucket-database_export_26_12_26-files.zip` enviado pelo proprietário).
 
 ---
 
 ## 1. Situação da Verificação
 
-| Critério | Situação | Observação |
+| Critério | Situação | Evidência Observada |
 |---|---|---|
-| Existência atual no Storage | **NÃO VERIFICADO** | Workspace não possui `SUPABASE_SERVICE_ROLE_KEY` nem acesso ao Storage privado de `tjzdryjssynpxtxnsdcw` |
-| Privacidade do bucket | **NÃO VERIFICADO** | Registrado historicamente como privado; requer confirmação no painel Lovable Cloud |
-| Tamanho e checksum | **NÃO VERIFICADO** | Sem acesso ao objeto remoto para validar hash SHA-256 ou formato `pg_dump` |
-| Backup gerenciado / PITR Lovable Cloud | **PENDENTE DE CONFERÊNCIA** | Confirmar no painel Lovable Cloud a disponibilidade de snapshots/PITR do projeto `tjzdryjssynpxtxnsdcw` |
-| Restaurabilidade | **PENDENTE / BLOQUEIO PARA PILOTO** | Não afirmar que é restaurável sem teste em instância isolada temporária |
+| Existência e nome do objeto | **COMPROVADO** | `f71c4f38-d765-44f0-92ee-0d9d4cec5a2f_261226.backup` |
+| Tamanho | **COMPROVADO** | `422002` bytes (exatamente 422.002 bytes) |
+| Checksum SHA-256 | **COMPROVADO** | `61D9778609AFDCCE2A360564F6D4CDB17D8F36EC1F8E0203DFCF7284110B0884` |
+| Formato PostgreSQL válido | **COMPROVADO** | Cabeçalho binário `50 47 44 4D 50 01 10 00` (`PGDMP` — `pg_dump -Fc` formato custom v1.16) |
+| Privacidade do bucket & PITR Lovable Cloud | **PENDENTE** | Requer conferência direta no painel do Lovable Cloud (`tjzdryjssynpxtxnsdcw`) |
+| Restauração prática (`pg_restore`) | **PENDENTE / BLOQUEIO PARA PILOTO** | `pg_restore`/PostgreSQL local ausente neste workspace; executar teste em instância isolada antes de dados reais |
 
-## 2. Avaliação de Risco para Aplicação da Migration 0 (Achado E)
+## 2. Avaliação de Risco para Migration 0
 
-- Como o preflight confirmou que **todas as tabelas de negócio e identidade em `tjzdryjssynpxtxnsdcw` estão vazias** e a Migration 0 é aditiva/estrutural (não apaga tabelas nem registros), o risco de perda de dados de negócio na aplicação controlada da Migration 0 é **baixo**.
-- Entretanto, antes de qualquer piloto com dados reais, é **obrigatório** validar checksum e restauração do backup em instância PostgreSQL 17.12 isolada.
-
-## 3. Recomendações
-
-1. **Não excluir, sobrescrever ou restaurar** sobre `tjzdryjssynpxtxnsdcw`.
-2. Conferir no painel Lovable Cloud a política de backups/snapshots antes de avançar para fases com dados persistentes.
+- O arquivo de backup é um `PGDMP` legítimo e íntegro em tamanho/checksum local, e as tabelas de negócio em `tjzdryjssynpxtxnsdcw` estão vazias segundo o preflight anterior.
+- O arquivo local extraído permaneceu exclusivamente na área temporária `scratch/` (fora do repositório Git).
