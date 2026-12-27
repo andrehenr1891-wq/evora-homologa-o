@@ -214,6 +214,140 @@ export type Database = {
           },
         ]
       }
+      checkins: {
+        Row: {
+          checked_in_at: string
+          device_label: string
+          event_id: string
+          id: string
+          operator_id: string
+          organization_id: string
+          result: string
+          ticket_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          checked_in_at?: string
+          device_label?: string
+          event_id: string
+          id?: string
+          operator_id: string
+          organization_id: string
+          result: string
+          ticket_id?: string | null
+        }
+        Update: {
+          checked_in_at?: string
+          device_label?: string
+          event_id?: string
+          id?: string
+          operator_id?: string
+          organization_id?: string
+          result?: string
+          ticket_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkins_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkins_operator_id_fkey"
+            columns: ["operator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkins_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkins_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coupons: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          created_by: string
+          discount_type: string
+          discount_value: number
+          event_id: string
+          expires_at: string | null
+          id: string
+          max_uses: number | null
+          organization_id: string
+          updated_at: string
+          used_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          created_by: string
+          discount_type: string
+          discount_value: number
+          event_id: string
+          expires_at?: string | null
+          id?: string
+          max_uses?: number | null
+          organization_id: string
+          updated_at?: string
+          used_count?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          created_by?: string
+          discount_type?: string
+          discount_value?: number
+          event_id?: string
+          expires_at?: string | null
+          id?: string
+          max_uses?: number | null
+          organization_id?: string
+          updated_at?: string
+          used_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupons_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coupons_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coupons_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_leads: {
         Row: {
           company: string | null
@@ -1028,6 +1162,61 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_transactions: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          external_id: string | null
+          id: string
+          idempotency_key: string
+          order_id: string
+          organization_id: string
+          provider: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          external_id?: string | null
+          id?: string
+          idempotency_key: string
+          order_id: string
+          organization_id: string
+          provider: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          external_id?: string | null
+          id?: string
+          idempotency_key?: string
+          order_id?: string
+          organization_id?: string
+          provider?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_transactions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "ticket_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_transactions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       permissions: {
         Row: {
           code: string
@@ -1491,6 +1680,242 @@ export type Database = {
           },
         ]
       }
+      ticket_orders: {
+        Row: {
+          buyer_email: string
+          buyer_name: string
+          buyer_user_id: string
+          coupon_id: string | null
+          created_at: string
+          discount_cents: number
+          event_id: string
+          id: string
+          organization_id: string
+          platform_fee_cents: number
+          status: string
+          subtotal_cents: number
+          total_cents: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_email: string
+          buyer_name: string
+          buyer_user_id: string
+          coupon_id?: string | null
+          created_at?: string
+          discount_cents?: number
+          event_id: string
+          id?: string
+          organization_id: string
+          platform_fee_cents?: number
+          status?: string
+          subtotal_cents?: number
+          total_cents?: number
+          updated_at?: string
+        }
+        Update: {
+          buyer_email?: string
+          buyer_name?: string
+          buyer_user_id?: string
+          coupon_id?: string | null
+          created_at?: string
+          discount_cents?: number
+          event_id?: string
+          id?: string
+          organization_id?: string
+          platform_fee_cents?: number
+          status?: string
+          subtotal_cents?: number
+          total_cents?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_orders_buyer_user_id_fkey"
+            columns: ["buyer_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_orders_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_orders_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_orders_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ticket_types: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string
+          currency: string
+          description: string | null
+          event_id: string
+          id: string
+          max_per_order: number
+          name: string
+          organization_id: string
+          price_cents: number
+          quantity_sold: number
+          quantity_total: number
+          sales_ends_at: string | null
+          sales_starts_at: string | null
+          show_remaining_stock: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by: string
+          currency?: string
+          description?: string | null
+          event_id: string
+          id?: string
+          max_per_order?: number
+          name: string
+          organization_id: string
+          price_cents?: number
+          quantity_sold?: number
+          quantity_total: number
+          sales_ends_at?: string | null
+          sales_starts_at?: string | null
+          show_remaining_stock?: boolean
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string
+          currency?: string
+          description?: string | null
+          event_id?: string
+          id?: string
+          max_per_order?: number
+          name?: string
+          organization_id?: string
+          price_cents?: number
+          quantity_sold?: number
+          quantity_total?: number
+          sales_ends_at?: string | null
+          sales_starts_at?: string | null
+          show_remaining_stock?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_types_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_types_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_types_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tickets: {
+        Row: {
+          checked_in_at: string | null
+          created_at: string
+          event_id: string
+          id: string
+          order_id: string
+          organization_id: string
+          participant_email: string | null
+          participant_name: string
+          qr_token_hash: string
+          status: string
+          ticket_type_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_in_at?: string | null
+          created_at?: string
+          event_id: string
+          id?: string
+          order_id: string
+          organization_id: string
+          participant_email?: string | null
+          participant_name: string
+          qr_token_hash: string
+          status?: string
+          ticket_type_id: string
+        }
+        Update: {
+          checked_in_at?: string | null
+          created_at?: string
+          event_id?: string
+          id?: string
+          order_id?: string
+          organization_id?: string
+          participant_email?: string | null
+          participant_name?: string
+          qr_token_hash?: string
+          status?: string
+          ticket_type_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tickets_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "ticket_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_ticket_type_id_fkey"
+            columns: ["ticket_type_id"]
+            isOneToOne: false
+            referencedRelation: "ticket_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -1543,6 +1968,18 @@ export type Database = {
         Returns: string
       }
       create_organization: { Args: { org_name: string }; Returns: string }
+      create_ticket_order_and_issue: {
+        Args: {
+          p_buyer_email: string
+          p_buyer_name: string
+          p_coupon_code?: string
+          p_event_id: string
+          p_participant_names: string[]
+          p_quantity: number
+          p_ticket_type_id: string
+        }
+        Returns: Json
+      }
       current_organization_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -1553,6 +1990,15 @@ export type Database = {
       }
       has_platform_permission: { Args: { perm_code: string }; Returns: boolean }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      perform_ticket_checkin: {
+        Args: {
+          p_device_label?: string
+          p_event_id: string
+          p_organization_id: string
+          p_qr_token: string
+        }
+        Returns: Json
+      }
       rename_organization: {
         Args: { org: string; org_name: string }
         Returns: undefined
