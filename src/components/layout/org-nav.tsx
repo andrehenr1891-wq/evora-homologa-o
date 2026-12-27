@@ -17,6 +17,7 @@ export function OrgNav({
     | "parceiros"
     | "tickets"
     | "checkin"
+    | "meus-ingressos"
     | "market"
     | "producao"
     | "esportes"
@@ -34,6 +35,7 @@ export function OrgNav({
       | "/parceiros"
       | "/tickets"
       | "/checkin"
+      | "/meus-ingressos"
       | "/market"
       | "/producao"
       | "/esportes"
@@ -47,6 +49,7 @@ export function OrgNav({
     { key: "parceiros", to: "/parceiros", label: "Fornecedores & Patrocínio" },
     { key: "tickets", to: "/tickets", label: "Tickets" },
     { key: "checkin", to: "/checkin", label: "Check-in Campo" },
+    { key: "meus-ingressos", to: "/meus-ingressos", label: "Meus Ingressos" },
     { key: "market", to: "/market", label: "EVORA Market" },
     { key: "producao", to: "/producao", label: "EVORA Production" },
     { key: "esportes", to: "/esportes", label: "Esportes & Fotos" },

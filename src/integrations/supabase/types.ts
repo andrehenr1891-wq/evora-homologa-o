@@ -3496,6 +3496,14 @@ export type Database = {
         }
         Returns: Json
       }
+      transfer_ticket_ownership: {
+        Args: {
+          p_new_participant_email: string
+          p_new_participant_name: string
+          p_ticket_id: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       organization_role: "owner" | "administrator" | "collaborator"
