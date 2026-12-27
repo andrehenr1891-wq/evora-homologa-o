@@ -70,6 +70,42 @@ export const fullSignupSchema = z
     path: ["confirmPassword"],
   });
 
+export const buyerSignupSchema = z
+  .object({
+    fullName: z.string().trim().min(3, "Informe seu nome completo.").max(120),
+    email: z.string().trim().email("E-mail inválido.").max(254),
+    phone: z
+      .string()
+      .trim()
+      .refine((v) => v.replace(/\D/g, "").length >= 10, "Informe um telefone/WhatsApp válido."),
+    documentNumber: z
+      .string()
+      .trim()
+      .optional()
+      .refine(
+        (v) => !v || v.length === 0 || isValidCpfOrCnpj(v),
+        "Se informado, o CPF ou CNPJ deve ser válido.",
+      ),
+    password: z.string().min(8, "A senha deve ter pelo menos 8 caracteres.").max(128),
+    confirmPassword: z.string(),
+    acceptedTerms: z.literal(true, {
+      error: "É obrigatório concordar com os Termos de Uso.",
+    }),
+    acceptedPrivacy: z.literal(true, {
+      error: "É obrigatório concordar com a Política de Privacidade.",
+    }),
+    acceptedCookies: z.literal(true, {
+      error: "É obrigatório concordar com a Política de Cookies.",
+    }),
+    acceptedCancellation: z.literal(true, {
+      error: "É obrigatório concordar com a Política de Cancelamento.",
+    }),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    message: "As senhas não coincidem.",
+    path: ["confirmPassword"],
+  });
+
 export const upsertPlanSchema = z.object({
   id: z.string().uuid().optional(),
   code: z

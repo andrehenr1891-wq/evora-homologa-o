@@ -50,6 +50,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </Link>
         <nav aria-label="Navegação principal">
           <Link to="/">Ecossistema</Link>
+          <Link to="/ingressos">Ticketeria</Link>
           <Link to="/sobre">Sobre</Link>
           <Link to="/planos">Planos</Link>
           <Link to="/ajuda">Ajuda</Link>
@@ -58,6 +59,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-2">
           {sessionReady && signedIn ? (
             <>
+              <Link to="/meus-ingressos" className="text-sm">
+                Meus Ingressos
+              </Link>
               <Link to="/organizacoes" className="text-sm">
                 Organizações
               </Link>
@@ -101,7 +105,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </div>
           <div>
             <h2 className="mb-3 font-display text-xs font-semibold uppercase tracking-wider text-foreground">
-              Produtos (planejados)
+              Produtos EVORA
             </h2>
             <ul className="space-y-2">
               <li>

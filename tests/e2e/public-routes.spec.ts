@@ -28,6 +28,8 @@ test.describe("EVORA public read-only routes", () => {
     for (const route of [
       "/sobre",
       "/planos",
+      "/ingressos",
+      "/e",
       "/contato",
       "/ajuda",
       "/produtos/platform",

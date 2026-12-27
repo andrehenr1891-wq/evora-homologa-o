@@ -11,6 +11,7 @@ import {
   orgScopedSchema,
   updateEventStatusSchema,
   updateEventTaskStatusSchema,
+  updateEventHighlightSchema,
 } from "@/modules/events/schemas";
 
 export const listEventCategories = createServerFn({ method: "GET" })
@@ -378,4 +379,27 @@ export const getEventDocumentSignedUrl = createServerFn({ method: "POST" })
       throw new Error("Não foi possível gerar o link temporário do documento.");
     }
     return { url: signed.signedUrl };
+  });
+
+export const updateEventHighlight = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(updateEventHighlightSchema)
+  .handler(async ({ context, data }) => {
+    const { data: updated, error } = await context.supabase
+      .from("events")
+      .update({
+        banner_url: data.bannerUrl ?? null,
+        featured: data.featured,
+        featured_order: data.featuredOrder,
+        featured_tagline: data.featuredTagline ?? null,
+      })
+      .eq("id", data.eventId)
+      .eq("organization_id", data.organizationId)
+      .select("id, featured, featured_order, banner_url")
+      .single();
+
+    if (error || !updated) {
+      throw new Error(error?.message ?? "Não foi possível atualizar o destaque do evento.");
+    }
+    return updated;
   });

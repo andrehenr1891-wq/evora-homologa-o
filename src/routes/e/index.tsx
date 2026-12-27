@@ -24,16 +24,22 @@ export const Route = createFileRoute("/e/")({
 });
 
 function PublicEventsDirectoryPage() {
-  const { data: events } = useSuspenseQuery(publicEventsOptions());
+  const { data } = useSuspenseQuery(publicEventsOptions());
+  const events = data.events;
 
   return (
     <SiteShell>
       <section className="section-wrap">
-        <InstitutionalHeader
-          eyebrow="PORTAL PÚBLICO · EVORA"
-          title="Eventos publicados."
-          description="Eventos públicos ativos na plataforma EVORA com programação, locais e ingressos."
-        />
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <InstitutionalHeader
+            eyebrow="PORTAL PÚBLICO · EVORA"
+            title="Eventos publicados."
+            description="Eventos públicos ativos na plataforma EVORA com programação, locais e ingressos."
+          />
+          <Button asChild size="sm">
+            <Link to="/ingressos">Ir para Ticketeria com filtros</Link>
+          </Button>
+        </div>
 
         {events.length === 0 ? (
           <p className="text-sm text-muted-foreground">

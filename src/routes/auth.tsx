@@ -7,18 +7,27 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
-import { fullSignupSchema } from "@/modules/plans/schemas";
+import { buyerSignupSchema, fullSignupSchema } from "@/modules/plans/schemas";
 
 const LEGAL_DOC_VERSION = "minuta-v1";
 
+function safeRedirectTarget(raw: string | undefined, fallback: string): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return fallback;
+  return raw;
+}
+
 export const Route = createFileRoute("/auth")({
-  validateSearch: z.object({ mode: z.string().optional() }),
+  validateSearch: z.object({
+    mode: z.string().optional(),
+    perfil: z.enum(["comprador", "organizador"]).optional(),
+    redirectTo: z.string().optional(),
+  }),
   head: () => ({
     meta: [
       { title: "Entrar — EVORA" },
       { name: "description", content: "Acesso único à EVORA." },
       { property: "og:title", content: "Entrar — EVORA" },
-      { property: "og:description", content: "Acesse suas organizações." },
+      { property: "og:description", content: "Acesse seus ingressos ou organizações." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -29,10 +38,13 @@ export const Route = createFileRoute("/auth")({
 
 function Auth() {
   const { signedIn, recovery } = useSession();
-  const { mode } = Route.useSearch();
+  const { mode, perfil, redirectTo } = Route.useSearch();
   const signup = mode === "cadastro";
   const forgot = mode === "recuperar";
   const navigate = useNavigate();
+  const [accountType, setAccountType] = useState<"comprador" | "organizador">(
+    perfil ?? "organizador",
+  );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -40,9 +52,16 @@ function Auth() {
   const [acceptedCookies, setAcceptedCookies] = useState(false);
   const [acceptedCancellation, setAcceptedCancellation] = useState(false);
 
+  const postAuthDestination = safeRedirectTarget(
+    redirectTo,
+    signup && accountType === "comprador" ? "/meus-ingressos" : "/organizacoes",
+  );
+
   useEffect(() => {
-    if (signedIn && !recovery) void navigate({ to: "/organizacoes", replace: true });
-  }, [signedIn, recovery, navigate]);
+    if (signedIn && !recovery) {
+      void navigate({ to: postAuthDestination, replace: true });
+    }
+  }, [signedIn, recovery, navigate, postAuthDestination]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,53 +79,99 @@ function Auth() {
         if (error) throw error;
         setMessage("Se a conta puder receber recuperação, enviaremos um link por e-mail.");
       } else if (signup) {
-        const parsed = fullSignupSchema.safeParse({
-          fullName: String(form.get("name") ?? "").trim(),
-          email,
-          phone: String(form.get("phone") ?? "").trim(),
-          companyName: String(form.get("companyName") ?? "").trim(),
-          documentNumber: String(form.get("documentNumber") ?? "").trim(),
-          password,
-          confirmPassword: String(form.get("confirmPassword") ?? ""),
-          acceptedTerms,
-          acceptedPrivacy,
-          acceptedCookies,
-          acceptedCancellation,
-        });
-
-        if (!parsed.success) {
-          setMessage(parsed.error.issues[0]?.message ?? "Verifique os dados informados.");
-          return;
-        }
-
         const nowIso = new Date().toISOString();
-        const { data, error } = await supabase.auth.signUp({
-          email: parsed.data.email,
-          password: parsed.data.password,
-          options: {
-            emailRedirectTo: `${window.location.origin}/auth`,
-            data: {
-              display_name: parsed.data.fullName,
-              full_name: parsed.data.fullName,
-              phone: parsed.data.phone,
-              company_name: parsed.data.companyName,
-              document_number: parsed.data.documentNumber.replace(/\D/g, ""),
-              terms_version: LEGAL_DOC_VERSION,
-              terms_accepted_at: nowIso,
-              privacy_version: LEGAL_DOC_VERSION,
-              privacy_accepted_at: nowIso,
-              cookies_accepted_at: nowIso,
-              cancellation_accepted_at: nowIso,
+
+        if (accountType === "comprador") {
+          const parsed = buyerSignupSchema.safeParse({
+            fullName: String(form.get("name") ?? "").trim(),
+            email,
+            phone: String(form.get("phone") ?? "").trim(),
+            documentNumber: String(form.get("documentNumber") ?? "").trim(),
+            password,
+            confirmPassword: String(form.get("confirmPassword") ?? ""),
+            acceptedTerms,
+            acceptedPrivacy,
+            acceptedCookies,
+            acceptedCancellation,
+          });
+          if (!parsed.success) {
+            setMessage(parsed.error.issues[0]?.message ?? "Verifique os dados informados.");
+            return;
+          }
+          const { data, error } = await supabase.auth.signUp({
+            email: parsed.data.email,
+            password: parsed.data.password,
+            options: {
+              emailRedirectTo: `${window.location.origin}/auth`,
+              data: {
+                display_name: parsed.data.fullName,
+                full_name: parsed.data.fullName,
+                phone: parsed.data.phone,
+                account_intent: "participant",
+                ...(parsed.data.documentNumber
+                  ? { document_number: parsed.data.documentNumber.replace(/\D/g, "") }
+                  : {}),
+                terms_version: LEGAL_DOC_VERSION,
+                terms_accepted_at: nowIso,
+                privacy_version: LEGAL_DOC_VERSION,
+                privacy_accepted_at: nowIso,
+                cookies_accepted_at: nowIso,
+                cancellation_accepted_at: nowIso,
+              },
             },
-          },
-        });
-        if (error) throw error;
-        if (data.session) await navigate({ to: "/organizacoes" });
-        else setMessage("Confira seu e-mail para confirmar a conta antes de entrar.");
+          });
+          if (error) throw error;
+          if (data.session) await navigate({ to: postAuthDestination });
+          else setMessage("Confira seu e-mail para confirmar a conta antes de entrar.");
+        } else {
+          const parsed = fullSignupSchema.safeParse({
+            fullName: String(form.get("name") ?? "").trim(),
+            email,
+            phone: String(form.get("phone") ?? "").trim(),
+            companyName: String(form.get("companyName") ?? "").trim(),
+            documentNumber: String(form.get("documentNumber") ?? "").trim(),
+            password,
+            confirmPassword: String(form.get("confirmPassword") ?? ""),
+            acceptedTerms,
+            acceptedPrivacy,
+            acceptedCookies,
+            acceptedCancellation,
+          });
+
+          if (!parsed.success) {
+            setMessage(parsed.error.issues[0]?.message ?? "Verifique os dados informados.");
+            return;
+          }
+
+          const { data, error } = await supabase.auth.signUp({
+            email: parsed.data.email,
+            password: parsed.data.password,
+            options: {
+              emailRedirectTo: `${window.location.origin}/auth`,
+              data: {
+                display_name: parsed.data.fullName,
+                full_name: parsed.data.fullName,
+                phone: parsed.data.phone,
+                company_name: parsed.data.companyName,
+                account_intent: "organizer",
+                document_number: parsed.data.documentNumber.replace(/\D/g, ""),
+                terms_version: LEGAL_DOC_VERSION,
+                terms_accepted_at: nowIso,
+                privacy_version: LEGAL_DOC_VERSION,
+                privacy_accepted_at: nowIso,
+                cookies_accepted_at: nowIso,
+                cancellation_accepted_at: nowIso,
+              },
+            },
+          });
+          if (error) throw error;
+          if (data.session) await navigate({ to: postAuthDestination });
+          else setMessage("Confira seu e-mail para confirmar a conta antes de entrar.");
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        await navigate({ to: "/organizacoes" });
+        await navigate({ to: postAuthDestination });
       }
     } catch {
       setMessage(
@@ -144,8 +209,37 @@ function Auth() {
             {forgot ? "Recuperar acesso" : signup ? "Criar sua conta" : "Bem-vindo à EVORA"}
           </h1>
           <p className="mb-6 text-sm text-muted-foreground">
-            Uma conta para suas organizações. Não é necessário escolher um perfil para entrar.
+            {signup
+              ? "Escolha como deseja usar a EVORA: compre ingressos como participante ou gerencie seus eventos como produtora."
+              : "Uma conta para acessar seus ingressos e suas organizações."}
           </p>
+
+          {signup && (
+            <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl border border-border bg-background/60 p-1">
+              <button
+                type="button"
+                onClick={() => setAccountType("comprador")}
+                className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                  accountType === "comprador"
+                    ? "bg-cyan-500 text-slate-950"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Quero comprar ingressos
+              </button>
+              <button
+                type="button"
+                onClick={() => setAccountType("organizador")}
+                className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                  accountType === "organizador"
+                    ? "bg-cyan-500 text-slate-950"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Quero organizar eventos
+              </button>
+            </div>
+          )}
 
           <form onSubmit={submit} className="space-y-4">
             {signup && (
@@ -166,19 +260,23 @@ function Auth() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="documentNumber">CPF ou CNPJ *</Label>
+                    <Label htmlFor="documentNumber">
+                      {accountType === "comprador" ? "CPF (opcional)" : "CPF ou CNPJ *"}
+                    </Label>
                     <Input
                       id="documentNumber"
                       name="documentNumber"
                       placeholder="Somente números ou formatado"
-                      required
+                      required={accountType === "organizador"}
                     />
                   </div>
                 </div>
-                <div>
-                  <Label htmlFor="companyName">Empresa ou produtora *</Label>
-                  <Input id="companyName" name="companyName" maxLength={160} required />
-                </div>
+                {accountType === "organizador" && (
+                  <div>
+                    <Label htmlFor="companyName">Empresa ou produtora *</Label>
+                    <Input id="companyName" name="companyName" maxLength={160} required />
+                  </div>
+                )}
               </>
             )}
 

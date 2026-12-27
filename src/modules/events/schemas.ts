@@ -134,3 +134,12 @@ export const createEventDocumentSchema = z.object({
   mimeType: z.string().trim().max(120).optional(),
   sizeBytes: z.number().int().nonnegative().max(20971520).optional(),
 });
+
+export const updateEventHighlightSchema = z.object({
+  organizationId: z.string().uuid(),
+  eventId: z.string().uuid(),
+  bannerUrl: z.string().trim().url("URL de banner inválida.").max(500).nullable().optional(),
+  featured: z.boolean(),
+  featuredOrder: z.number().int().min(0).max(999).default(0),
+  featuredTagline: z.string().trim().max(160).nullable().optional(),
+});

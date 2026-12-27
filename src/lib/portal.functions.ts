@@ -2,19 +2,47 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabase } from "@/integrations/supabase/client";
+import { publicCheckoutSchema, type PublicCouponDiscount } from "@/modules/portal/checkout";
 import { maskStockQuantity, transferTicketSchema } from "@/modules/portal/schemas";
 
-export const listPublishedPublicEvents = createServerFn({ method: "GET" }).handler(async () => {
+export const listFeaturedPublicEvents = createServerFn({ method: "GET" }).handler(async () => {
   const { data, error } = await supabase
     .from("events")
-    .select("id, title, slug, description, starts_at, ends_at, event_categories(name)")
+    .select(
+      "id, title, slug, description, starts_at, banner_url, featured, featured_order, featured_tagline, event_categories(name), event_locations(city, state), ticket_types(price_cents, active)",
+    )
     .eq("status", "published")
     .eq("visibility", "public")
+    .order("featured", { ascending: false })
+    .order("featured_order", { ascending: true })
     .order("starts_at", { ascending: true, nullsFirst: false })
-    .limit(50);
+    .limit(6);
 
-  if (error) throw new Error("Não foi possível carregar os eventos públicos.");
+  if (error) return [];
   return data ?? [];
+});
+
+export const listPublishedPublicEvents = createServerFn({ method: "GET" }).handler(async () => {
+  const [eventsRes, categoriesRes] = await Promise.all([
+    supabase
+      .from("events")
+      .select(
+        "id, title, slug, description, starts_at, ends_at, banner_url, featured, featured_order, featured_tagline, event_categories(id, name, slug), event_locations(city, state), ticket_types(price_cents, active)",
+      )
+      .eq("status", "published")
+      .eq("visibility", "public")
+      .order("featured", { ascending: false })
+      .order("starts_at", { ascending: true, nullsFirst: false })
+      .limit(100),
+    supabase.from("event_categories").select("id, name, slug").eq("active", true).order("name"),
+  ]);
+
+  if (eventsRes.error) throw new Error("Não foi possível carregar os eventos públicos.");
+
+  return {
+    events: eventsRes.data ?? [],
+    categories: categoriesRes.data ?? [],
+  };
 });
 
 export const getPublicEventBySlug = createServerFn({ method: "GET" })
@@ -70,6 +98,46 @@ export const getPublicEventBySlug = createServerFn({ method: "GET" })
         ),
       })),
       galleries: galleriesRes.data ?? [],
+    };
+  });
+
+export const validatePublicCoupon = createServerFn({ method: "POST" })
+  .validator(z.object({ eventId: z.string().uuid(), code: z.string().trim().min(1).max(40) }))
+  .handler(async ({ data }) => {
+    const { data: res, error } = await supabase.rpc("validate_public_coupon", {
+      p_event_id: data.eventId,
+      p_code: data.code,
+    });
+    if (error)
+      return {
+        valid: false,
+        reason: "Não foi possível validar o cupom.",
+      } satisfies PublicCouponDiscount;
+    return (res as unknown as PublicCouponDiscount) ?? { valid: false };
+  });
+
+export const checkoutPublicTicketOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(publicCheckoutSchema)
+  .handler(async ({ context, data }) => {
+    const { data: result, error } = await context.supabase.rpc("create_ticket_order_and_issue", {
+      p_event_id: data.eventId,
+      p_ticket_type_id: data.ticketTypeId,
+      p_quantity: data.quantity,
+      p_buyer_name: data.buyerName,
+      p_buyer_email: data.buyerEmail,
+      p_participant_names: data.participantNames,
+      ...(data.couponCode ? { p_coupon_code: data.couponCode } : {}),
+    });
+
+    if (error) {
+      throw new Error(error.message || "Não foi possível concluir a emissão do ingresso.");
+    }
+    return result as {
+      order_id?: string;
+      status?: string;
+      total_cents?: number;
+      tokens?: string[];
     };
   });
 

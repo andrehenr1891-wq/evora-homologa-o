@@ -1226,12 +1226,16 @@ export type Database = {
       }
       events: {
         Row: {
+          banner_url: string | null
           capacity: number | null
           category_id: string | null
           created_at: string
           created_by: string
           description: string | null
           ends_at: string | null
+          featured: boolean
+          featured_order: number
+          featured_tagline: string | null
           id: string
           organization_id: string
           slug: string
@@ -1244,12 +1248,16 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          banner_url?: string | null
           capacity?: number | null
           category_id?: string | null
           created_at?: string
           created_by: string
           description?: string | null
           ends_at?: string | null
+          featured?: boolean
+          featured_order?: number
+          featured_tagline?: string | null
           id?: string
           organization_id: string
           slug: string
@@ -1261,12 +1269,16 @@ export type Database = {
           visibility?: string
         }
         Update: {
+          banner_url?: string | null
           capacity?: number | null
           category_id?: string | null
           created_at?: string
           created_by?: string
           description?: string | null
           ends_at?: string | null
+          featured?: boolean
+          featured_order?: number
+          featured_tagline?: string | null
           id?: string
           organization_id?: string
           slug?: string
@@ -3798,6 +3810,10 @@ export type Database = {
           p_new_participant_name: string
           p_ticket_id: string
         }
+        Returns: Json
+      }
+      validate_public_coupon: {
+        Args: { p_code: string; p_event_id: string }
         Returns: Json
       }
     }
