@@ -1502,6 +1502,61 @@ export type Database = {
         }
         Relationships: []
       }
+      plans: {
+        Row: {
+          active: boolean
+          billing_interval: string
+          code: string
+          created_at: string
+          description: string | null
+          features: NonNullable<Json>
+          highlighted: boolean
+          id: string
+          is_custom_price: boolean
+          limits: NonNullable<Json>
+          name: string
+          price_cents: number | null
+          sort_order: number
+          tagline: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          billing_interval?: string
+          code: string
+          created_at?: string
+          description?: string | null
+          features?: NonNullable<Json>
+          highlighted?: boolean
+          id?: string
+          is_custom_price?: boolean
+          limits?: NonNullable<Json>
+          name: string
+          price_cents?: number | null
+          sort_order?: number
+          tagline?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          billing_interval?: string
+          code?: string
+          created_at?: string
+          description?: string | null
+          features?: NonNullable<Json>
+          highlighted?: boolean
+          id?: string
+          is_custom_price?: boolean
+          limits?: NonNullable<Json>
+          name?: string
+          price_cents?: number | null
+          sort_order?: number
+          tagline?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       platform_admins: {
         Row: {
           granted_at: string
@@ -1606,28 +1661,52 @@ export type Database = {
       }
       profiles: {
         Row: {
+          cancellation_accepted_at: string | null
+          company_name: string | null
+          cookies_accepted_at: string | null
           created_at: string
           display_name: string
+          document_number: string | null
           id: string
           phone: string | null
           preferences: NonNullable<Json>
+          privacy_accepted_at: string | null
+          privacy_version: string | null
+          terms_accepted_at: string | null
+          terms_version: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          cancellation_accepted_at?: string | null
+          company_name?: string | null
+          cookies_accepted_at?: string | null
           created_at?: string
           display_name?: string
+          document_number?: string | null
           id: string
           phone?: string | null
           preferences?: NonNullable<Json>
+          privacy_accepted_at?: string | null
+          privacy_version?: string | null
+          terms_accepted_at?: string | null
+          terms_version?: string | null
           updated_at?: string
         }
         Update: {
+          cancellation_accepted_at?: string | null
+          company_name?: string | null
+          cookies_accepted_at?: string | null
           created_at?: string
           display_name?: string
+          document_number?: string | null
           id?: string
           phone?: string | null
           preferences?: NonNullable<Json>
+          privacy_accepted_at?: string | null
+          privacy_version?: string | null
+          terms_accepted_at?: string | null
+          terms_version?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -1869,6 +1948,78 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscriptions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          id: string
+          notes: string | null
+          organization_id: string
+          plan_id: string
+          starts_at: string
+          status: string
+          subscriber_user_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          notes?: string | null
+          organization_id: string
+          plan_id: string
+          starts_at?: string
+          status?: string
+          subscriber_user_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          plan_id?: string
+          starts_at?: string
+          status?: string
+          subscriber_user_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_subscriber_user_id_fkey"
+            columns: ["subscriber_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]

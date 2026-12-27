@@ -7,6 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { fullSignupSchema } from "@/modules/plans/schemas";
+
+const LEGAL_DOC_VERSION = "minuta-v1";
+
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({ mode: z.string().optional() }),
   head: () => ({
@@ -22,6 +26,7 @@ export const Route = createFileRoute("/auth")({
   }),
   component: Auth,
 });
+
 function Auth() {
   const { signedIn, recovery } = useSession();
   const { mode } = Route.useSearch();
@@ -30,16 +35,23 @@ function Auth() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
+  const [acceptedCookies, setAcceptedCookies] = useState(false);
+  const [acceptedCancellation, setAcceptedCancellation] = useState(false);
+
   useEffect(() => {
     if (signedIn && !recovery) void navigate({ to: "/organizacoes", replace: true });
   }, [signedIn, recovery, navigate]);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setMessage("");
     const form = new FormData(event.currentTarget);
-    const email = String(form.get("email"));
+    const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
+
     try {
       if (forgot) {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -48,12 +60,44 @@ function Auth() {
         if (error) throw error;
         setMessage("Se a conta puder receber recuperação, enviaremos um link por e-mail.");
       } else if (signup) {
-        const { data, error } = await supabase.auth.signUp({
+        const parsed = fullSignupSchema.safeParse({
+          fullName: String(form.get("name") ?? "").trim(),
           email,
+          phone: String(form.get("phone") ?? "").trim(),
+          companyName: String(form.get("companyName") ?? "").trim(),
+          documentNumber: String(form.get("documentNumber") ?? "").trim(),
           password,
+          confirmPassword: String(form.get("confirmPassword") ?? ""),
+          acceptedTerms,
+          acceptedPrivacy,
+          acceptedCookies,
+          acceptedCancellation,
+        });
+
+        if (!parsed.success) {
+          setMessage(parsed.error.issues[0]?.message ?? "Verifique os dados informados.");
+          return;
+        }
+
+        const nowIso = new Date().toISOString();
+        const { data, error } = await supabase.auth.signUp({
+          email: parsed.data.email,
+          password: parsed.data.password,
           options: {
             emailRedirectTo: `${window.location.origin}/auth`,
-            data: { display_name: String(form.get("name") ?? "") },
+            data: {
+              display_name: parsed.data.fullName,
+              full_name: parsed.data.fullName,
+              phone: parsed.data.phone,
+              company_name: parsed.data.companyName,
+              document_number: parsed.data.documentNumber.replace(/\D/g, ""),
+              terms_version: LEGAL_DOC_VERSION,
+              terms_accepted_at: nowIso,
+              privacy_version: LEGAL_DOC_VERSION,
+              privacy_accepted_at: nowIso,
+              cookies_accepted_at: nowIso,
+              cancellation_accepted_at: nowIso,
+            },
           },
         });
         if (error) throw error;
@@ -72,6 +116,7 @@ function Auth() {
       setBusy(false);
     }
   }
+
   async function google() {
     setBusy(true);
     setMessage("");
@@ -89,48 +134,161 @@ function Auth() {
       setBusy(false);
     }
   }
+
   return (
     <SiteShell>
       <section className="section-wrap">
-        <div className="mx-auto max-w-md rounded-2xl border border-border bg-card p-8">
-          <div className="eyebrow">ACESSO ÚNICO · FASE 1</div>
+        <div className="mx-auto max-w-lg rounded-2xl border border-border bg-card p-8">
+          <div className="eyebrow">ACESSO ÚNICO · EVORA</div>
           <h1 className="mt-5 mb-3 font-display text-3xl font-semibold">
             {forgot ? "Recuperar acesso" : signup ? "Criar sua conta" : "Bem-vindo à EVORA"}
           </h1>
           <p className="mb-6 text-sm text-muted-foreground">
             Uma conta para suas organizações. Não é necessário escolher um perfil para entrar.
           </p>
-          <aside className="mb-6 text-xs text-muted-foreground">
-            Fluxos implementados, ainda sem validação de persistência. Aguarde a definição de
-            ambientes antes de usar dados reais.
-          </aside>
+
           <form onSubmit={submit} className="space-y-4">
             {signup && (
-              <div>
-                <Label htmlFor="name">Nome de exibição</Label>
-                <Input id="name" name="name" maxLength={120} autoComplete="name" required />
-              </div>
+              <>
+                <div>
+                  <Label htmlFor="name">Nome completo *</Label>
+                  <Input id="name" name="name" maxLength={120} autoComplete="name" required />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="phone">Telefone / WhatsApp *</Label>
+                    <Input
+                      id="phone"
+                      name="phone"
+                      placeholder="(31) 99999-9999"
+                      autoComplete="tel"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="documentNumber">CPF ou CNPJ *</Label>
+                    <Input
+                      id="documentNumber"
+                      name="documentNumber"
+                      placeholder="Somente números ou formatado"
+                      required
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="companyName">Empresa ou produtora *</Label>
+                  <Input id="companyName" name="companyName" maxLength={160} required />
+                </div>
+              </>
             )}
+
             <div>
-              <Label htmlFor="email">E-mail</Label>
+              <Label htmlFor="email">E-mail *</Label>
               <Input id="email" name="email" type="email" autoComplete="email" required />
             </div>
+
             {!forgot && (
-              <div>
-                <Label htmlFor="password">Senha</Label>
-                <Input
-                  id="password"
-                  name="password"
-                  type="password"
-                  minLength={8}
-                  autoComplete={signup ? "new-password" : "current-password"}
-                  required
-                />
+              <>
+                <div>
+                  <Label htmlFor="password">Senha *</Label>
+                  <Input
+                    id="password"
+                    name="password"
+                    type="password"
+                    minLength={8}
+                    autoComplete={signup ? "new-password" : "current-password"}
+                    required
+                  />
+                  {signup && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Use pelo menos 8 caracteres.
+                    </p>
+                  )}
+                </div>
                 {signup && (
-                  <p className="mt-1 text-xs text-muted-foreground">Use pelo menos 8 caracteres.</p>
+                  <div>
+                    <Label htmlFor="confirmPassword">Confirmar senha *</Label>
+                    <Input
+                      id="confirmPassword"
+                      name="confirmPassword"
+                      type="password"
+                      minLength={8}
+                      autoComplete="new-password"
+                      required
+                    />
+                  </div>
                 )}
+              </>
+            )}
+
+            {signup && (
+              <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                <p className="font-medium text-foreground">
+                  Concordância obrigatória com os documentos da EVORA:
+                </p>
+                <label className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    Li e concordo com os{" "}
+                    <Link to="/termos" className="underline">
+                      Termos de Uso
+                    </Link>
+                    .
+                  </span>
+                </label>
+                <label className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    checked={acceptedPrivacy}
+                    onChange={(e) => setAcceptedPrivacy(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    Li e concordo com a{" "}
+                    <Link to="/privacidade" className="underline">
+                      Política de Privacidade
+                    </Link>
+                    .
+                  </span>
+                </label>
+                <label className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    checked={acceptedCookies}
+                    onChange={(e) => setAcceptedCookies(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    Li e concordo com a{" "}
+                    <Link to="/cookies" className="underline">
+                      Política de Cookies
+                    </Link>
+                    .
+                  </span>
+                </label>
+                <label className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    checked={acceptedCancellation}
+                    onChange={(e) => setAcceptedCancellation(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    Li e concordo com a{" "}
+                    <Link to="/cancelamento" className="underline">
+                      Política de Cancelamento e Reembolso
+                    </Link>
+                    .
+                  </span>
+                </label>
               </div>
             )}
+
             <Button className="w-full" disabled={busy}>
               {busy
                 ? "Aguarde…"
@@ -138,53 +296,47 @@ function Auth() {
                   ? "Enviar link de recuperação"
                   : signup
                     ? "Criar conta"
-                    : "Entrar com e-mail"}
+                    : "Entrar"}
             </Button>
           </form>
+
           {!forgot && (
             <Button
+              type="button"
+              variant="outline"
+              className="mt-3 w-full"
               disabled={busy}
               onClick={google}
-              className="mt-4 w-full gap-2.5 border px-3 text-sm font-medium"
-              style={{ background: "#131314", borderColor: "#8E918F", color: "#E3E3E3" }}
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" style={{ width: 18, height: 18 }}>
-                <path
-                  fill="#4285F4"
-                  d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-                />
-              </svg>
               Continuar com Google
             </Button>
           )}
+
           {message && (
             <p role="status" className="mt-4 text-sm">
               {message}
             </p>
           )}
-          <div className="mt-6 flex flex-wrap gap-4 text-sm text-highlight">
-            <Link to="/auth" search={{ mode: signup || forgot ? undefined : "cadastro" }}>
-              {" "}
-              {signup || forgot ? "Voltar para entrar" : "Criar conta"}
-            </Link>
-            {!forgot && (
+
+          <div className="mt-6 flex flex-wrap justify-between gap-3 text-sm text-muted-foreground">
+            {signup ? (
+              <Link to="/auth" search={{}}>
+                Já tenho uma conta
+              </Link>
+            ) : (
+              <Link to="/auth" search={{ mode: "cadastro" }}>
+                Criar conta
+              </Link>
+            )}
+            {forgot ? (
+              <Link to="/auth" search={{}}>
+                Voltar para entrar
+              </Link>
+            ) : (
               <Link to="/auth" search={{ mode: "recuperar" }}>
                 Esqueci minha senha
               </Link>
             )}
-            <Link to="/organizacoes">Minhas organizações</Link>
           </div>
         </div>
       </section>

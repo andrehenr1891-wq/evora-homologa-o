@@ -3,6 +3,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
+import {
+  SUBSCRIPTION_STATUSES,
+  createSubscriptionSchema,
+  upsertPlanSchema,
+} from "@/modules/plans/schemas";
 
 export const CRM_LEAD_STATUSES = [
   "new",
@@ -52,18 +57,26 @@ export const getAdminDashboardContext = createServerFn({ method: "GET" })
           canManagePrivacy: false,
           canViewAudit: false,
           canViewOrganizations: false,
+          canManageCommercial: false,
         },
       };
     }
 
-    const [canViewLeads, canManageLeads, canManagePrivacy, canViewAudit, canViewOrganizations] =
-      await Promise.all([
-        checkPlatformPermission(context.supabase, "crm.leads.view"),
-        checkPlatformPermission(context.supabase, "crm.leads.manage"),
-        checkPlatformPermission(context.supabase, "platform.privacy.manage"),
-        checkPlatformPermission(context.supabase, "platform.audit.view"),
-        checkPlatformPermission(context.supabase, "platform.organizations.view"),
-      ]);
+    const [
+      canViewLeads,
+      canManageLeads,
+      canManagePrivacy,
+      canViewAudit,
+      canViewOrganizations,
+      canManageCommercial,
+    ] = await Promise.all([
+      checkPlatformPermission(context.supabase, "crm.leads.view"),
+      checkPlatformPermission(context.supabase, "crm.leads.manage"),
+      checkPlatformPermission(context.supabase, "platform.privacy.manage"),
+      checkPlatformPermission(context.supabase, "platform.audit.view"),
+      checkPlatformPermission(context.supabase, "platform.organizations.view"),
+      checkPlatformPermission(context.supabase, "platform.commercial.manage"),
+    ]);
 
     return {
       isPlatformAdmin: true,
@@ -73,6 +86,7 @@ export const getAdminDashboardContext = createServerFn({ method: "GET" })
         canManagePrivacy,
         canViewAudit,
         canViewOrganizations,
+        canManageCommercial,
       },
     };
   });
@@ -153,4 +167,123 @@ export const listAdminAuditLogs = createServerFn({ method: "GET" })
       .limit(100);
     if (error) throw new Error("Não foi possível carregar os logs de auditoria.");
     return data ?? [];
+  });
+
+export const listAdminPlans = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("plans")
+      .select("*")
+      .order("sort_order", { ascending: true });
+    if (error) throw new Error("Não foi possível carregar os planos.");
+    return data ?? [];
+  });
+
+export const upsertAdminPlan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(upsertPlanSchema)
+  .handler(async ({ context, data }) => {
+    const payload = {
+      code: data.code,
+      name: data.name,
+      tagline: data.tagline,
+      description: data.description ?? null,
+      price_cents: data.isCustomPrice ? null : data.priceCents,
+      billing_interval: data.billingInterval,
+      is_custom_price: data.isCustomPrice,
+      highlighted: data.highlighted,
+      sort_order: data.sortOrder,
+      active: data.active,
+      features: data.features,
+    };
+
+    if (data.id) {
+      const { error } = await context.supabase.from("plans").update(payload).eq("id", data.id);
+      if (error) throw new Error("Não foi possível atualizar o plano.");
+      return { id: data.id };
+    }
+
+    const { data: created, error } = await context.supabase
+      .from("plans")
+      .insert(payload)
+      .select("id")
+      .single();
+    if (error || !created) throw new Error("Não foi possível criar o plano.");
+    return { id: created.id };
+  });
+
+export const deleteAdminPlan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(z.object({ id: z.string().uuid() }))
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.from("plans").delete().eq("id", data.id);
+    if (error) {
+      throw new Error(
+        "Não foi possível excluir o plano (verifique se há assinantes vinculados a ele).",
+      );
+    }
+    return { ok: true };
+  });
+
+export const listAdminSubscriptions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("subscriptions")
+      .select("*, organizations(name), plans(name, code)")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (error) throw new Error("Não foi possível carregar os assinantes.");
+    return data ?? [];
+  });
+
+export const createAdminSubscription = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(createSubscriptionSchema)
+  .handler(async ({ context, data }) => {
+    const payload: {
+      organization_id: string;
+      plan_id: string;
+      status: string;
+      created_by: string;
+      subscriber_user_id?: string;
+      notes?: string;
+    } = {
+      organization_id: data.organizationId,
+      plan_id: data.planId,
+      status: data.status,
+      created_by: context.userId,
+    };
+    if (data.subscriberUserId) payload.subscriber_user_id = data.subscriberUserId;
+    if (data.notes) payload.notes = data.notes;
+
+    const { data: created, error } = await context.supabase
+      .from("subscriptions")
+      .insert(payload)
+      .select("id")
+      .single();
+    if (error || !created) throw new Error("Não foi possível criar o assinante.");
+    return { id: created.id };
+  });
+
+export const updateAdminSubscriptionStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(z.object({ id: z.string().uuid(), status: z.enum(SUBSCRIPTION_STATUSES) }))
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase
+      .from("subscriptions")
+      .update({ status: data.status })
+      .eq("id", data.id);
+    if (error) throw new Error("Não foi possível atualizar o status do assinante.");
+    return { ok: true };
+  });
+
+export const deleteAdminSubscription = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(z.object({ id: z.string().uuid() }))
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.from("subscriptions").delete().eq("id", data.id);
+    if (error) throw new Error("Não foi possível excluir o assinante.");
+    return { ok: true };
   });
