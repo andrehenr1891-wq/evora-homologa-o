@@ -19,6 +19,12 @@ import {
   createSubscriptionSchema,
   upsertPlanSchema,
 } from "@/modules/plans/schemas";
+import { CRM_ACTIVITY_TYPES, SERVICE_REQUEST_STATUSES } from "@/modules/production/schemas";
+import {
+  addCrmActivity,
+  createCrmProposal,
+  updateServiceRequestStatus,
+} from "@/lib/production.functions";
 import {
   CRM_LEAD_STATUSES,
   GATEWAY_ENVIRONMENTS,
@@ -34,6 +40,7 @@ import {
   listAdminOrganizations,
   listAdminPlans,
   listAdminPrivacyRequests,
+  listAdminServiceRequests,
   listAdminSubscriptions,
   toggleOrganizationActive,
   updateAdminCrmLeadStatus,
@@ -80,6 +87,35 @@ function MasterAdminPage() {
   const fetchAnalyticsGateways = useServerFn(getAdminAnalyticsAndGateways);
   const upsertGatewayFn = useServerFn(upsertPaymentGatewayConfig);
   const toggleOrgFn = useServerFn(toggleOrganizationActive);
+  const fetchServiceRequests = useServerFn(listAdminServiceRequests);
+  const updateReqStatusFn = useServerFn(updateServiceRequestStatus);
+  const addActivityFn = useServerFn(addCrmActivity);
+  const createProposalFn = useServerFn(createCrmProposal);
+
+  const serviceRequestsQuery = useQuery({
+    queryKey: ["admin-service-requests"],
+    queryFn: () => fetchServiceRequests(),
+    enabled: ctx.isPlatformAdmin && ctx.permissions.canViewLeads,
+    retry: false,
+  });
+
+  const reqStatusMutation = useMutation({
+    mutationFn: updateReqStatusFn,
+    onSuccess: async () => {
+      setFeedback("Status da solicitação atualizado.");
+      await queryClient.invalidateQueries({ queryKey: ["admin-service-requests"] });
+    },
+  });
+
+  const activityMutation = useMutation({
+    mutationFn: addActivityFn,
+    onSuccess: () => setFeedback("Atividade registrada no CRM."),
+  });
+
+  const proposalMutation = useMutation({
+    mutationFn: createProposalFn,
+    onSuccess: () => setFeedback("Proposta comercial registrada no CRM."),
+  });
 
   const analyticsQuery = useQuery({
     queryKey: ["admin-analytics-gateways"],
@@ -732,28 +768,151 @@ function MasterAdminPage() {
                       <p className="text-xs text-muted-foreground">{lead.need}</p>
                     </div>
                     {ctx.permissions.canManageLeads ? (
+                      <div className="space-y-2">
+                        <select
+                          aria-label={`Status do lead ${lead.name}`}
+                          value={lead.status}
+                          disabled={leadMutation.isPending}
+                          onChange={(e) =>
+                            leadMutation.mutate({
+                              data: {
+                                id: lead.id,
+                                status: e.target.value as (typeof CRM_LEAD_STATUSES)[number],
+                              },
+                            })
+                          }
+                          className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                        >
+                          {CRM_LEAD_STATUSES.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const fd = new FormData(e.currentTarget);
+                            activityMutation.mutate({
+                              data: {
+                                leadId: lead.id,
+                                activityType: String(
+                                  fd.get("activityType") ?? "note",
+                                ) as (typeof CRM_ACTIVITY_TYPES)[number],
+                                summary: String(fd.get("summary") ?? "").trim(),
+                              },
+                            });
+                            e.currentTarget.reset();
+                          }}
+                          className="flex gap-1"
+                        >
+                          <select
+                            name="activityType"
+                            className="h-8 rounded border border-input bg-background px-1 text-xs"
+                          >
+                            {CRM_ACTIVITY_TYPES.map((t) => (
+                              <option key={t} value={t}>
+                                {t}
+                              </option>
+                            ))}
+                          </select>
+                          <Input
+                            name="summary"
+                            placeholder="Registrar atividade…"
+                            className="h-8 text-xs"
+                            required
+                          />
+                          <Button type="submit" size="sm" variant="outline" className="h-8 text-xs">
+                            +
+                          </Button>
+                        </form>
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const fd = new FormData(e.currentTarget);
+                            proposalMutation.mutate({
+                              data: {
+                                leadId: lead.id,
+                                title: String(fd.get("title") ?? "").trim(),
+                                amountCents: Math.round(Number(fd.get("amountBrl") ?? 0) * 100),
+                              },
+                            });
+                            e.currentTarget.reset();
+                          }}
+                          className="flex gap-1"
+                        >
+                          <Input
+                            name="title"
+                            placeholder="Título proposta…"
+                            className="h-8 text-xs"
+                            required
+                          />
+                          <Input
+                            name="amountBrl"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            placeholder="R$"
+                            className="h-8 w-24 text-xs"
+                            required
+                          />
+                          <Button type="submit" size="sm" variant="outline" className="h-8 text-xs">
+                            Proposta
+                          </Button>
+                        </form>
+                      </div>
+                    ) : (
+                      <span className="text-xs font-mono">{lead.status}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {ctx.permissions.canViewLeads && (
+          <section className="space-y-4 border-t border-border pt-8">
+            <h2 className="font-display text-xl font-semibold">
+              Solicitações EVORA Production (`service_requests`)
+            </h2>
+            {(serviceRequestsQuery.data?.length ?? 0) === 0 ? (
+              <p className="text-sm text-muted-foreground">Nenhuma solicitação registrada.</p>
+            ) : (
+              <div className="space-y-3">
+                {serviceRequestsQuery.data?.map((req) => (
+                  <div
+                    key={req.id}
+                    className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center"
+                  >
+                    <div className="space-y-1 text-sm">
+                      <div className="font-medium">
+                        {req.title} · {req.organizations?.name ?? "Organização"}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {req.service_catalog?.name ?? "Serviço personalizado"}
+                      </div>
+                      <p className="text-xs text-muted-foreground">{req.brief}</p>
+                    </div>
+                    {ctx.permissions.canManageLeads && (
                       <select
-                        aria-label={`Status do lead ${lead.name}`}
-                        value={lead.status}
-                        disabled={leadMutation.isPending}
+                        value={req.status}
                         onChange={(e) =>
-                          leadMutation.mutate({
+                          reqStatusMutation.mutate({
                             data: {
-                              id: lead.id,
-                              status: e.target.value as (typeof CRM_LEAD_STATUSES)[number],
+                              id: req.id,
+                              status: e.target.value as (typeof SERVICE_REQUEST_STATUSES)[number],
                             },
                           })
                         }
                         className="h-9 rounded-md border border-input bg-background px-3 text-sm"
                       >
-                        {CRM_LEAD_STATUSES.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
+                        {SERVICE_REQUEST_STATUSES.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
                           </option>
                         ))}
                       </select>
-                    ) : (
-                      <span className="text-xs font-mono">{lead.status}</span>
                     )}
                   </div>
                 ))}

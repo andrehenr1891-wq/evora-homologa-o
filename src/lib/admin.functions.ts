@@ -135,6 +135,18 @@ export const listAdminCrmLeads = createServerFn({ method: "GET" })
     return data ?? [];
   });
 
+export const listAdminServiceRequests = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("service_requests")
+      .select("*, organizations(name), service_catalog(name)")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (error) throw new Error("Não foi possível carregar as solicitações de produção.");
+    return data ?? [];
+  });
+
 export const updateAdminCrmLeadStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(updateLeadStatusSchema)

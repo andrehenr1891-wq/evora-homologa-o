@@ -10,13 +10,21 @@ export function OrgNav({
   organizationId?: string | undefined;
   organizationName?: string | undefined;
   planName?: string | undefined;
-  active: "organizacoes" | "eventos" | "financeiro" | "parceiros" | "tickets" | "market";
+  active:
+    "organizacoes" | "eventos" | "financeiro" | "parceiros" | "tickets" | "market" | "producao";
 }) {
   const search = organizationId ? { org: organizationId } : {};
 
   const items: Array<{
     key: typeof active;
-    to: "/organizacoes" | "/eventos" | "/financeiro" | "/parceiros" | "/tickets" | "/market";
+    to:
+      | "/organizacoes"
+      | "/eventos"
+      | "/financeiro"
+      | "/parceiros"
+      | "/tickets"
+      | "/market"
+      | "/producao";
     label: string;
   }> = [
     { key: "organizacoes", to: "/organizacoes", label: "Visão 360° & Org" },
@@ -25,6 +33,7 @@ export function OrgNav({
     { key: "parceiros", to: "/parceiros", label: "Fornecedores & Patrocínio" },
     { key: "tickets", to: "/tickets", label: "Tickets & Check-in" },
     { key: "market", to: "/market", label: "EVORA Market" },
+    { key: "producao", to: "/producao", label: "EVORA Production" },
   ];
 
   return (
