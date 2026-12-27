@@ -1,31 +1,28 @@
 # Migration D — Convites Seguros e Gestão de Membros (SQL Proposto — NÃO Aplicado)
 
-> **Status:** Proposta revisável para aplicação via Lovable no banco de **homologação** (`tjzdryjssynpxtxnsdcw`). Não executar manualmente.
+> **Status:** Proposta revisada e endurecida (Fase 1.1) para aplicação via Lovable no banco de **homologação** (`tjzdryjssynpxtxnsdcw`). Não executar manualmente.
 
 ---
 
 ## 1. Objetivo
+Implementar convites criptograficamente seguros (`invitations`, `invitation_roles`), RPCs transacionais de convite e gestão de papéis com verificação de organização ativa, hierarquia de delegação e locks livres de deadlock (`pg_advisory_xact_lock`), além de corrigir **S9** (`members_read`).
 
-Implementar convites criptograficamente seguros (`invitations`, `invitation_roles`), RPCs transacionais de convite e gestão de papéis com bloqueios de concorrência (`FOR UPDATE`), e corrigir **S9** permitindo que gestores autorizados listem membros da própria organização.
-
----
-
-## 2. Pré-requisitos e Dependências
-
+## 2. Pré-requisitos
 - **Migrations 0, A, B e C** aplicadas.
 
----
+## 3. Dependências
+- `public.organizations`, `public.profiles`, `public.organization_members`, `public.roles`, `public.member_roles`, `public.has_org_permission`, `public.sync_legacy_user_role`, `auth.users`.
 
-## 3. Alterações, Índices, Grants, Políticas RLS e Funções (SQL Completo)
+## 4. SQL Completo
 
 ```sql
 -- ============================================================================
--- MIGRATION D: CONVITES SEGUROS E GESTÃO DE MEMBROS
+-- MIGRATION D: CONVITES SEGUROS E GESTÃO DE MEMBROS (REVISÃO FASE 1.1)
 -- Ambiente alvo: tjzdryjssynpxtxnsdcw (Homologação)
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 3.1 Tabelas invitations e invitation_roles
+-- 4.1 Tabelas invitations e invitation_roles
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.invitations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -75,7 +72,7 @@ CREATE POLICY "invitation_roles_read_managers" ON public.invitation_roles
     )
   );
 
--- S9: Permite que usuários com permissão organization.members.view listem membros da própria organização
+-- S9: Permite que usuários com organization.members.view listem membros da própria organização
 DROP POLICY IF EXISTS "members_read" ON public.organization_members;
 DROP POLICY IF EXISTS "organization_members_read_own_or_org" ON public.organization_members;
 CREATE POLICY "members_read" ON public.organization_members
@@ -86,7 +83,7 @@ CREATE POLICY "members_read" ON public.organization_members
   );
 
 -- ----------------------------------------------------------------------------
--- 3.2 create_invitation(org, invite_email, role_codes, token_hash, expires_at)
+-- 4.2 create_invitation(...) — Valida org ativa, hierarquia e hash do token
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.create_invitation(
   org uuid,
@@ -107,6 +104,8 @@ DECLARE
   v_invitation_id uuid;
   v_role_code text;
   v_role_rec record;
+  v_actor_is_owner boolean;
+  v_actor_is_admin boolean;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'unauthenticated: sessão obrigatória.';
@@ -116,14 +115,26 @@ BEGIN
     RAISE EXCEPTION 'forbidden: sem permissão para convidar membros.';
   END IF;
 
+  -- Verifica hierarquia do emissor na organização ativa
+  SELECT
+    bool_or(r.code = 'organization_owner'),
+    bool_or(r.code = 'organization_administrator')
+  INTO v_actor_is_owner, v_actor_is_admin
+  FROM public.organization_members om
+  JOIN public.member_roles mr ON mr.member_id = om.id
+  JOIN public.roles r ON r.id = mr.role_id
+  WHERE om.organization_id = org
+    AND om.user_id = v_uid
+    AND om.active = true;
+
   v_clean_email := lower(btrim(COALESCE(invite_email, '')));
   IF v_clean_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' THEN
     RAISE EXCEPTION 'invalid_email: e-mail inválido.';
   END IF;
 
   v_clean_hash := btrim(COALESCE(p_token_hash, ''));
-  IF char_length(v_clean_hash) < 32 THEN
-    RAISE EXCEPTION 'invalid_token_hash: hash de token inválido.';
+  IF char_length(v_clean_hash) < 64 THEN
+    RAISE EXCEPTION 'invalid_token_hash: informe hash SHA-256 (mínimo 64 caracteres).';
   END IF;
 
   IF p_expires_at IS NULL OR p_expires_at <= now() THEN
@@ -134,7 +145,6 @@ BEGIN
     RAISE EXCEPTION 'roles_required: informe ao menos um papel delegável.';
   END IF;
 
-  -- Evita convite pendente duplicado para o mesmo (org, email)
   IF EXISTS (
     SELECT 1
     FROM public.invitations i
@@ -164,6 +174,13 @@ BEGIN
       RAISE EXCEPTION 'forbidden_role_delegation: papel % não pode ser delegado por convite.', v_role_code;
     END IF;
 
+    -- Apenas organization_owner pode delegar papéis de escopo 'organization' (ex.: organization_administrator, financial_manager)
+    IF v_role_rec.scope = 'organization' AND NOT COALESCE(v_actor_is_owner, false) THEN
+      IF NOT (COALESCE(v_actor_is_admin, false) AND v_role_code <> 'organization_administrator') THEN
+        RAISE EXCEPTION 'forbidden_role_hierarchy: apenas proprietário pode delegar o papel %.', v_role_code;
+      END IF;
+    END IF;
+
     INSERT INTO public.invitation_roles (invitation_id, role_id)
     VALUES (v_invitation_id, v_role_rec.id)
     ON CONFLICT (invitation_id, role_id) DO NOTHING;
@@ -187,7 +204,7 @@ REVOKE ALL ON FUNCTION public.create_invitation(uuid, text, text[], text, timest
 GRANT EXECUTE ON FUNCTION public.create_invitation(uuid, text, text[], text, timestamptz) TO authenticated;
 
 -- ----------------------------------------------------------------------------
--- 3.3 revoke_invitation(target_invitation_id)
+-- 4.3 revoke_invitation(target_invitation_id)
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.revoke_invitation(target_invitation_id uuid)
 RETURNS void
@@ -242,7 +259,7 @@ REVOKE ALL ON FUNCTION public.revoke_invitation(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.revoke_invitation(uuid) TO authenticated;
 
 -- ----------------------------------------------------------------------------
--- 3.4 accept_invitation(raw_token_hash) — Uso único, validação de e-mail e lock
+-- 4.4 accept_invitation(raw_token_hash) — Atômica, uso único, org ativa e e-mail confirmado
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.accept_invitation(raw_token_hash text)
 RETURNS uuid
@@ -253,22 +270,24 @@ AS $$
 DECLARE
   v_uid uuid := auth.uid();
   v_user_email text;
+  v_email_confirmed boolean;
   v_inv record;
+  v_org_status text;
   v_member_id uuid;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'unauthenticated: sessão obrigatória.';
   END IF;
 
-  SELECT lower(btrim(email)) INTO v_user_email
+  SELECT lower(btrim(email)), (email_confirmed_at IS NOT NULL)
+  INTO v_user_email, v_email_confirmed
   FROM auth.users
   WHERE id = v_uid;
 
-  IF v_user_email IS NULL OR v_user_email = '' THEN
-    RAISE EXCEPTION 'email_unavailable: conta autenticada sem e-mail.';
+  IF v_user_email IS NULL OR v_user_email = '' OR NOT COALESCE(v_email_confirmed, false) THEN
+    RAISE EXCEPTION 'email_unverified: conta autenticada sem e-mail verificado.';
   END IF;
 
-  -- Lock na linha do convite impede aceite duplicado concorrente
   SELECT id, organization_id, email, status, expires_at
   INTO v_inv
   FROM public.invitations
@@ -286,6 +305,14 @@ BEGIN
 
   IF lower(v_inv.email) <> v_user_email THEN
     RAISE EXCEPTION 'invitation_email_mismatch: convite não pertence ao usuário autenticado.';
+  END IF;
+
+  SELECT status INTO v_org_status
+  FROM public.organizations
+  WHERE id = v_inv.organization_id;
+
+  IF v_org_status IS DISTINCT FROM 'active' THEN
+    RAISE EXCEPTION 'organization_inactive: organização não está ativa.';
   END IF;
 
   INSERT INTO public.organization_members (organization_id, user_id, active)
@@ -325,7 +352,7 @@ REVOKE ALL ON FUNCTION public.accept_invitation(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.accept_invitation(text) TO authenticated;
 
 -- ----------------------------------------------------------------------------
--- 3.5 set_member_role e revoke_member_role (com bloqueio do último owner)
+-- 4.5 set_member_role e revoke_member_role (com lock anti-deadlock por org)
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.set_member_role(target_member_id uuid, role_code text)
 RETURNS void
@@ -337,6 +364,8 @@ DECLARE
   v_uid uuid := auth.uid();
   v_member record;
   v_role record;
+  v_actor_is_owner boolean;
+  v_actor_is_admin boolean;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'unauthenticated: sessão obrigatória.';
@@ -360,6 +389,17 @@ BEGIN
     RAISE EXCEPTION 'forbidden: sem permissão para atribuir papéis.';
   END IF;
 
+  SELECT
+    bool_or(r.code = 'organization_owner'),
+    bool_or(r.code = 'organization_administrator')
+  INTO v_actor_is_owner, v_actor_is_admin
+  FROM public.organization_members om
+  JOIN public.member_roles mr ON mr.member_id = om.id
+  JOIN public.roles r ON r.id = mr.role_id
+  WHERE om.organization_id = v_member.organization_id
+    AND om.user_id = v_uid
+    AND om.active = true;
+
   SELECT id, code, scope, delegable_by_org_manager
   INTO v_role
   FROM public.roles
@@ -371,6 +411,12 @@ BEGIN
 
   IF NOT v_role.delegable_by_org_manager OR v_role.scope NOT IN ('organization', 'event') THEN
     RAISE EXCEPTION 'forbidden_role_assignment: papel % não pode ser atribuído por esta rotina.', role_code;
+  END IF;
+
+  IF v_role.scope = 'organization' AND NOT COALESCE(v_actor_is_owner, false) THEN
+    IF NOT (COALESCE(v_actor_is_admin, false) AND v_role.code <> 'organization_administrator') THEN
+      RAISE EXCEPTION 'forbidden_role_hierarchy: apenas proprietário pode atribuir o papel %.', role_code;
+    END IF;
   END IF;
 
   INSERT INTO public.member_roles (member_id, role_id)
@@ -410,15 +456,23 @@ BEGIN
     RAISE EXCEPTION 'unauthenticated: sessão obrigatória.';
   END IF;
 
+  -- Busca organization_id primeiro e adquire lock transacional por organização
+  -- para serializar alterações de owners sem risco de deadlock entre transações concorrentes.
+  SELECT organization_id INTO v_member
+  FROM public.organization_members
+  WHERE id = target_member_id;
+
+  IF v_member.organization_id IS NULL THEN
+    RAISE EXCEPTION 'member_not_found: membro não encontrado.';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('evora_org_roles_' || v_member.organization_id::text));
+
   SELECT id, organization_id, user_id, active
   INTO v_member
   FROM public.organization_members
   WHERE id = target_member_id
   FOR UPDATE;
-
-  IF v_member.id IS NULL THEN
-    RAISE EXCEPTION 'member_not_found: membro não encontrado.';
-  END IF;
 
   IF v_member.user_id = v_uid THEN
     RAISE EXCEPTION 'self_modification_forbidden: usuário não pode revogar os próprios papéis por esta rotina.';
@@ -433,19 +487,14 @@ BEGIN
     RAISE EXCEPTION 'invalid_role: papel inexistente.';
   END IF;
 
-  -- Proteção contra remoção do último organization_owner (lock em todos os owners da org)
   IF v_role.code = 'organization_owner' THEN
     SELECT count(*) INTO v_remaining_owners
-    FROM (
-      SELECT om.id
-      FROM public.organization_members om
-      JOIN public.member_roles mr ON mr.member_id = om.id
-      WHERE om.organization_id = v_member.organization_id
-        AND om.active = true
-        AND mr.role_id = v_role.id
-        AND om.id <> v_member.id
-      FOR UPDATE
-    ) locked_owners;
+    FROM public.organization_members om
+    JOIN public.member_roles mr ON mr.member_id = om.id
+    WHERE om.organization_id = v_member.organization_id
+      AND om.active = true
+      AND mr.role_id = v_role.id
+      AND om.id <> v_member.id;
 
     IF v_remaining_owners < 1 THEN
       RAISE EXCEPTION 'last_owner_protected: não é permitido remover o último organization_owner.';
@@ -473,26 +522,47 @@ REVOKE ALL ON FUNCTION public.revoke_member_role(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.revoke_member_role(uuid, text) TO authenticated;
 ```
 
----
+## 5. Grants e Revokes
+- `invitations`, `invitation_roles`: `SELECT` para `authenticated` (filtrado por RLS); `ALL` para `service_role`.
+- `create_invitation`, `revoke_invitation`, `accept_invitation`, `set_member_role`, `revoke_member_role`: `EXECUTE` apenas para `authenticated`.
 
-## 4. Testes de Verificação
+## 6. RLS
+- `invitations_read_managers`, `invitation_roles_read_managers`, `members_read` (S9).
 
-1. Convite com `token_hash` usado duas vezes -> segunda tentativa falha (`invitation_invalid`).
-2. Convite aceito por outro e-mail -> falha (`invitation_email_mismatch`).
-3. Tentativa de conceder `platform_super_admin` ou `organization_owner` via `create_invitation` / `set_member_role` -> falha (`forbidden_role_*`).
-4. Tentativa de autoelevação em `set_member_role` -> falha (`self_elevation_forbidden`).
-5. Tentativa de remover último `organization_owner` -> falha (`last_owner_protected`).
+## 7. Funções
+- `create_invitation`, `revoke_invitation`, `accept_invitation`, `set_member_role`, `revoke_member_role`.
 
----
+## 8. Triggers
+- Nenhum novo trigger nesta migration.
 
-## 5. Critérios de Sucesso
+## 9. Índices
+- `invitations_org_status_idx`, `invitations_email_idx`.
 
-- Apenas `token_hash` armazenado em `invitations`.
-- Gestores listam membros apenas da própria organização (S9).
-- Todas as operações auditadas em `audit_logs`.
+## 10. Seeds
+- Nenhum seed nesta migration.
 
----
+## 11. Validações
+- Hash SHA-256 mínimo de 64 chars em `token_hash`.
+- Organização ativa obrigatória em todas as operações.
+- E-mail verificado obrigatório em `accept_invitation`.
+- Hierarquia de delegação impedindo `organization_administrator` de conceder `organization_administrator` ou `organization_owner`.
+- `pg_advisory_xact_lock` serializa `revoke_member_role` por organização sem deadlock.
 
-## 6. Plano de Rollback
+## 12. Testes
+1. Aceite duplicado concorrente -> apenas 1 sucesso, segundo falha com `invitation_invalid`.
+2. Convite em organização suspensa -> falha com `organization_inactive`.
+3. Remoção simultânea de dois owners -> `pg_advisory_xact_lock` serializa e impede que o último seja removido.
+4. Gestor lista membros apenas da própria organização (S9).
 
-- Remover RPCs e tabelas `invitation_roles`, `invitations`, restaurando política anterior de `organization_members`.
+## 13. Critérios de Sucesso
+- Tokens nunca armazenados em texto claro nem gravados em `audit_logs`.
+- S9 corrigido com isolamento multi-tenant preservado.
+
+## 14. Riscos
+- O envio do token original por e-mail depende da futura configuração de e-mail transacional na aplicação.
+
+## 15. Rollback
+- Reexecutável com `IF NOT EXISTS` / `CREATE OR REPLACE`. Rollback: remover RPCs e tabelas `invitation_roles`, `invitations`, restaurando política anterior de `organization_members`.
+
+## 16. Pós-condições
+- Fluxo de convites e gestão de membros completo e protegido no banco.

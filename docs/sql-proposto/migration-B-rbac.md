@@ -1,35 +1,32 @@
 # Migration B — RBAC Enterprise (SQL Proposto — NÃO Aplicado)
 
-> **Status:** Proposta revisável para aplicação via Lovable no banco de **homologação** (`tjzdryjssynpxtxnsdcw`). Não executar manualmente.
+> **Status:** Proposta revisada e endurecida (Fase 1.1) para aplicação via Lovable no banco de **homologação** (`tjzdryjssynpxtxnsdcw`). Não executar manualmente.
 
 ---
 
 ## 1. Objetivo
-
-Implementar o catálogo RBAC definitivo (6 papéis globais + 13 papéis organizacionais + 49 permissões estáveis), corrigindo os achados **S6, P1, P2, P4, P5, P6, P7 e P11**:
+Implementar o catálogo RBAC definitivo (**6 papéis globais + 13 papéis organizacionais + 52 permissões estáveis**), corrigindo **S6, P1, P2, P4, P5, P6, P7 e P11**:
 - **P1:** Substituir `= ANY(public.current_organization_ids())` por `IN (SELECT public.current_organization_ids())`.
-- **P2 / P5:** Centralizar autorização em `member_roles` + `role_permissions` e manter ponte de compatibilidade controlada com `user_roles`.
-- **P7:** Impedir atribuição de papéis fora de escopo em `member_roles`.
-- **P4:** Atualizar `create_organization()` com SQL completo e transacional.
+- **P2 / P5:** Centralizar autorização em `member_roles` + `role_permissions` e manter ponte unidirecional explícita e transacional (`sync_legacy_user_role`) para `user_roles`.
+- **P7:** Trigger `validate_member_role_scope()` impede papéis `platform` ou `self` em `member_roles`.
+- **Hardening Fase 1.1:** `can_manage_organization(uuid)` passa a exigir `o.status = 'active'` e `create_organization()` garante criação atômica de organização, membro, papel RBAC, legado e auditoria.
 
----
-
-## 2. Pré-requisitos e Dependências
-
+## 2. Pré-requisitos
 - **Migration 0** e **Migration A** aplicadas.
 
----
+## 3. Dependências
+- `public.profiles`, `public.organizations`, `public.organization_members`, `public.user_roles`, `public.audit_logs`, `public.current_organization_ids()`.
 
-## 3. Alterações, Índices, Grants, Políticas RLS, Funções e Seeds (SQL Completo)
+## 4. SQL Completo
 
 ```sql
 -- ============================================================================
--- MIGRATION B: RBAC ENTERPRISE
+-- MIGRATION B: RBAC ENTERPRISE (REVISÃO FASE 1.1)
 -- Ambiente alvo: tjzdryjssynpxtxnsdcw (Homologação)
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 3.1 Tabelas do catálogo RBAC
+-- 4.1 Tabelas do catálogo RBAC
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.roles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -66,9 +63,8 @@ CREATE INDEX IF NOT EXISTS member_roles_member_idx ON public.member_roles (membe
 CREATE INDEX IF NOT EXISTS member_roles_role_idx ON public.member_roles (role_id);
 
 -- ----------------------------------------------------------------------------
--- 3.2 Validação de escopo de papel em member_roles (P7)
+-- 4.2 Validação de escopo de papel em member_roles (P7)
 -- ----------------------------------------------------------------------------
--- Impede que papéis 'platform' ou 'self' sejam atribuídos a membros de organização.
 CREATE OR REPLACE FUNCTION public.validate_member_role_scope()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -103,7 +99,7 @@ CREATE TRIGGER trg_validate_member_role_scope
   EXECUTE FUNCTION public.validate_member_role_scope();
 
 -- ----------------------------------------------------------------------------
--- 3.3 RLS e Grants mínimos (P1, P6)
+-- 4.3 RLS e Grants mínimos (P1, P6)
 -- ----------------------------------------------------------------------------
 ALTER TABLE public.roles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.permissions ENABLE ROW LEVEL SECURITY;
@@ -158,17 +154,15 @@ CREATE POLICY "member_roles_read_same_org" ON public.member_roles
   );
 
 -- ----------------------------------------------------------------------------
--- 3.4 Seeds idempotentes: 6 papéis globais + 13 papéis organizacionais
+-- 4.4 Seeds idempotentes: 6 papéis globais + 13 papéis organizacionais
 -- ----------------------------------------------------------------------------
 INSERT INTO public.roles (code, scope, description, delegable_by_org_manager) VALUES
-  -- Globais (platform)
   ('platform_super_admin', 'platform', 'Superadministrador global da plataforma EVORA', false),
   ('platform_administrator', 'platform', 'Administrador operacional global da plataforma EVORA', false),
   ('platform_support', 'platform', 'Suporte técnico e atendimento da plataforma EVORA', false),
   ('platform_finance', 'platform', 'Equipe financeira global da plataforma EVORA', false),
   ('platform_commercial', 'platform', 'Equipe comercial global da plataforma EVORA', false),
   ('platform_auditor', 'platform', 'Auditor de conformidade e segurança da plataforma EVORA', false),
-  -- Organizacionais e de evento
   ('organization_owner', 'organization', 'Proprietário da organização', false),
   ('organization_administrator', 'organization', 'Administrador da organização', true),
   ('financial_manager', 'organization', 'Gestor financeiro da organização', true),
@@ -188,10 +182,9 @@ ON CONFLICT (code) DO UPDATE
       delegable_by_org_manager = EXCLUDED.delegable_by_org_manager;
 
 -- ----------------------------------------------------------------------------
--- 3.5 Seeds idempotentes: Catálogo de 49 permissões estáveis
+-- 4.5 Seeds idempotentes: Catálogo de 52 permissões estáveis
 -- ----------------------------------------------------------------------------
 INSERT INTO public.permissions (code, domain, description) VALUES
-  -- PLATFORM
   ('platform.dashboard.view', 'platform', 'Visualizar painel executivo global'),
   ('platform.organizations.view', 'platform', 'Consultar metadados globais de organizações'),
   ('platform.organizations.manage', 'platform', 'Gerir status de organizações na plataforma'),
@@ -203,7 +196,6 @@ INSERT INTO public.permissions (code, domain, description) VALUES
   ('platform.commercial.manage', 'platform', 'Gerir operação comercial global da plataforma'),
   ('platform.admins.manage', 'platform', 'Conceder ou revogar administradores globais'),
   ('platform.privacy.manage', 'platform', 'Analisar e concluir solicitações LGPD'),
-  -- ORGANIZATION
   ('organization.view', 'organization', 'Consultar dados da organização ativa'),
   ('organization.update', 'organization', 'Alterar dados cadastrais da organização'),
   ('organization.members.view', 'organization', 'Listar membros da organização'),
@@ -212,44 +204,37 @@ INSERT INTO public.permissions (code, domain, description) VALUES
   ('organization.roles.view', 'organization', 'Consultar papéis atribuídos na organização'),
   ('organization.roles.assign', 'organization', 'Atribuir ou revogar papéis delegáveis'),
   ('organization.audit.view', 'organization', 'Consultar auditoria da própria organização'),
-  -- EVENTS
   ('events.view', 'events', 'Visualizar eventos da organização'),
   ('events.create', 'events', 'Criar novos eventos'),
   ('events.update', 'events', 'Editar dados e programação de eventos'),
   ('events.delete', 'events', 'Excluir ou arquivar eventos'),
   ('events.publish', 'events', 'Publicar ou despublicar eventos'),
   ('events.manage', 'events', 'Gestão administrativa completa de eventos'),
-  -- FINANCE
   ('finance.view', 'finance', 'Visualizar lançamentos e orçamentos'),
   ('finance.manage', 'finance', 'Gerir contas, categorias e lançamentos financeiros'),
   ('finance.reports.view', 'finance', 'Visualizar e exportar relatórios financeiros'),
   ('finance.refunds.manage', 'finance', 'Aprovar e processar reembolsos financeiros'),
   ('finance.payouts.manage', 'finance', 'Gerir repasses financeiros'),
-  -- TICKETS
   ('tickets.view', 'tickets', 'Visualizar tipos, lotes e ingressos'),
   ('tickets.create', 'tickets', 'Criar lotes e categorias de ingressos'),
   ('tickets.manage', 'tickets', 'Alterar configurações e regras de ingressos'),
   ('tickets.sales.view', 'tickets', 'Consultar vendas e pedidos de ingressos'),
   ('tickets.refunds.manage', 'tickets', 'Gerir solicitações de reembolso de ingressos'),
   ('tickets.checkin.manage', 'tickets', 'Operar check-in e credenciamento'),
-  -- MARKETPLACE
   ('marketplace.view', 'marketplace', 'Consultar catálogo e fornecedores'),
   ('marketplace.manage', 'marketplace', 'Gerir contratações e serviços do marketplace'),
   ('marketplace.providers.manage', 'marketplace', 'Gerir cadastro e aprovação de fornecedores'),
   ('marketplace.orders.manage', 'marketplace', 'Gerir pedidos e propostas de fornecedores'),
-  -- CRM
   ('crm.view', 'crm', 'Visualizar pipeline comercial'),
   ('crm.leads.view', 'crm', 'Consultar leads comerciais'),
   ('crm.leads.manage', 'crm', 'Qualificar e atualizar status de leads'),
   ('crm.contacts.manage', 'crm', 'Gerir contatos e histórico comercial'),
-  -- PRODUCTION, TEAMS & MARKETING
   ('production.view', 'production', 'Visualizar cronogramas e demandas de produção'),
   ('production.manage', 'production', 'Gerir execução e entregas de produção'),
   ('teams.view', 'teams', 'Visualizar equipes e escalas'),
   ('teams.manage', 'teams', 'Gerir escalas e atribuições de equipe'),
   ('marketing.view', 'marketing', 'Visualizar campanhas e métricas de divulgação'),
   ('marketing.manage', 'marketing', 'Gerir campanhas e ativos de marketing'),
-  -- PRIVACY (SELF)
   ('privacy.request.create', 'privacy', 'Abrir solicitação LGPD do próprio titular'),
   ('privacy.request.read.own', 'privacy', 'Consultar próprias solicitações LGPD')
 ON CONFLICT (code) DO UPDATE
@@ -257,9 +242,8 @@ ON CONFLICT (code) DO UPDATE
       description = EXCLUDED.description;
 
 -- ----------------------------------------------------------------------------
--- 3.6 Mapeamento papel -> permissão (idempotente)
+-- 4.6 Mapeamento papel -> permissão (idempotente)
 -- ----------------------------------------------------------------------------
--- platform_super_admin recebe todas as permissões platform.* + crm.*
 INSERT INTO public.role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM public.roles r
@@ -267,11 +251,9 @@ JOIN public.permissions p ON p.domain IN ('platform', 'crm')
 WHERE r.code = 'platform_super_admin'
 ON CONFLICT (role_id, permission_id) DO NOTHING;
 
--- Demais papéis globais e organizacionais (mapeamento explícito)
 INSERT INTO public.role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM (VALUES
-  -- platform_administrator
   ('platform_administrator', 'platform.dashboard.view'),
   ('platform_administrator', 'platform.organizations.view'),
   ('platform_administrator', 'platform.organizations.manage'),
@@ -280,18 +262,15 @@ FROM (VALUES
   ('platform_administrator', 'platform.settings.manage'),
   ('platform_administrator', 'platform.audit.view'),
   ('platform_administrator', 'platform.privacy.manage'),
-  -- platform_support
   ('platform_support', 'platform.dashboard.view'),
   ('platform_support', 'platform.organizations.view'),
   ('platform_support', 'platform.users.view'),
   ('platform_support', 'platform.audit.view'),
   ('platform_support', 'platform.privacy.manage'),
-  -- platform_finance
   ('platform_finance', 'platform.dashboard.view'),
   ('platform_finance', 'platform.organizations.view'),
   ('platform_finance', 'platform.finance.view'),
   ('platform_finance', 'platform.audit.view'),
-  -- platform_commercial
   ('platform_commercial', 'platform.dashboard.view'),
   ('platform_commercial', 'platform.organizations.view'),
   ('platform_commercial', 'platform.commercial.manage'),
@@ -299,13 +278,11 @@ FROM (VALUES
   ('platform_commercial', 'crm.leads.view'),
   ('platform_commercial', 'crm.leads.manage'),
   ('platform_commercial', 'crm.contacts.manage'),
-  -- platform_auditor
   ('platform_auditor', 'platform.dashboard.view'),
   ('platform_auditor', 'platform.organizations.view'),
   ('platform_auditor', 'platform.users.view'),
   ('platform_auditor', 'platform.audit.view'),
   ('platform_auditor', 'platform.finance.view'),
-  -- organization_administrator
   ('organization_administrator', 'organization.view'),
   ('organization_administrator', 'organization.update'),
   ('organization_administrator', 'organization.members.view'),
@@ -341,7 +318,6 @@ FROM (VALUES
   ('organization_administrator', 'marketing.manage'),
   ('organization_administrator', 'privacy.request.create'),
   ('organization_administrator', 'privacy.request.read.own'),
-  -- financial_manager
   ('financial_manager', 'organization.view'),
   ('financial_manager', 'events.view'),
   ('financial_manager', 'finance.view'),
@@ -353,7 +329,6 @@ FROM (VALUES
   ('financial_manager', 'tickets.refunds.manage'),
   ('financial_manager', 'privacy.request.create'),
   ('financial_manager', 'privacy.request.read.own'),
-  -- commercial_manager
   ('commercial_manager', 'organization.view'),
   ('commercial_manager', 'events.view'),
   ('commercial_manager', 'crm.view'),
@@ -364,7 +339,6 @@ FROM (VALUES
   ('commercial_manager', 'marketing.view'),
   ('commercial_manager', 'privacy.request.create'),
   ('commercial_manager', 'privacy.request.read.own'),
-  -- event_manager
   ('event_manager', 'organization.view'),
   ('event_manager', 'organization.members.view'),
   ('event_manager', 'events.view'),
@@ -381,7 +355,6 @@ FROM (VALUES
   ('event_manager', 'marketing.view'),
   ('event_manager', 'privacy.request.create'),
   ('event_manager', 'privacy.request.read.own'),
-  -- event_coordinator
   ('event_coordinator', 'organization.view'),
   ('event_coordinator', 'events.view'),
   ('event_coordinator', 'events.update'),
@@ -392,7 +365,6 @@ FROM (VALUES
   ('event_coordinator', 'tickets.checkin.manage'),
   ('event_coordinator', 'privacy.request.create'),
   ('event_coordinator', 'privacy.request.read.own'),
-  -- production_manager
   ('production_manager', 'organization.view'),
   ('production_manager', 'events.view'),
   ('production_manager', 'production.view'),
@@ -401,7 +373,6 @@ FROM (VALUES
   ('production_manager', 'marketplace.view'),
   ('production_manager', 'privacy.request.create'),
   ('production_manager', 'privacy.request.read.own'),
-  -- ticket_manager
   ('ticket_manager', 'organization.view'),
   ('ticket_manager', 'events.view'),
   ('ticket_manager', 'tickets.view'),
@@ -412,7 +383,6 @@ FROM (VALUES
   ('ticket_manager', 'tickets.checkin.manage'),
   ('ticket_manager', 'privacy.request.create'),
   ('ticket_manager', 'privacy.request.read.own'),
-  -- marketing_manager
   ('marketing_manager', 'organization.view'),
   ('marketing_manager', 'events.view'),
   ('marketing_manager', 'marketing.view'),
@@ -421,7 +391,6 @@ FROM (VALUES
   ('marketing_manager', 'crm.leads.view'),
   ('marketing_manager', 'privacy.request.create'),
   ('marketing_manager', 'privacy.request.read.own'),
-  -- team_manager
   ('team_manager', 'organization.view'),
   ('team_manager', 'organization.members.view'),
   ('team_manager', 'events.view'),
@@ -430,7 +399,6 @@ FROM (VALUES
   ('team_manager', 'tickets.checkin.manage'),
   ('team_manager', 'privacy.request.create'),
   ('team_manager', 'privacy.request.read.own'),
-  -- supplier_manager
   ('supplier_manager', 'organization.view'),
   ('supplier_manager', 'events.view'),
   ('supplier_manager', 'marketplace.view'),
@@ -439,13 +407,11 @@ FROM (VALUES
   ('supplier_manager', 'marketplace.orders.manage'),
   ('supplier_manager', 'privacy.request.create'),
   ('supplier_manager', 'privacy.request.read.own'),
-  -- collaborator
   ('collaborator', 'organization.view'),
   ('collaborator', 'events.view'),
   ('collaborator', 'tickets.checkin.manage'),
   ('collaborator', 'privacy.request.create'),
   ('collaborator', 'privacy.request.read.own'),
-  -- participant
   ('participant', 'privacy.request.create'),
   ('participant', 'privacy.request.read.own')
 ) AS m(role_code, perm_code)
@@ -453,7 +419,6 @@ JOIN public.roles r ON r.code = m.role_code
 JOIN public.permissions p ON p.code = m.perm_code
 ON CONFLICT (role_id, permission_id) DO NOTHING;
 
--- organization_owner recebe todas as permissões não-platform
 INSERT INTO public.role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM public.roles r
@@ -462,7 +427,8 @@ WHERE r.code = 'organization_owner'
 ON CONFLICT (role_id, permission_id) DO NOTHING;
 
 -- ----------------------------------------------------------------------------
--- 3.7 Ponte de compatibilidade user_roles <-> member_roles (P2 / P5)
+-- 4.7 Ponte unidirecional controlada member_roles -> user_roles (P2 / P5)
+-- Pré-condição: chamador deve manter lock na linha do membro (FOR UPDATE).
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.sync_legacy_user_role(p_org_id uuid, p_user_id uuid)
 RETURNS void
@@ -473,7 +439,6 @@ AS $$
 DECLARE
   v_legacy_role public.organization_role;
 BEGIN
-  -- Determina o maior papel legado equivalente baseado em member_roles ativos
   SELECT
     CASE
       WHEN bool_or(r.code = 'organization_owner') THEN 'owner'::public.organization_role
@@ -501,7 +466,7 @@ $$;
 
 REVOKE ALL ON FUNCTION public.sync_legacy_user_role(uuid, uuid) FROM PUBLIC, anon, authenticated;
 
--- Backfill idempotente de user_roles -> member_roles (caso existam registros prévios)
+-- Backfill idempotente de user_roles -> member_roles
 INSERT INTO public.member_roles (member_id, role_id)
 SELECT om.id, r.id
 FROM public.user_roles ur
@@ -518,7 +483,7 @@ JOIN public.roles r
 ON CONFLICT (member_id, role_id) DO NOTHING;
 
 -- ----------------------------------------------------------------------------
--- 3.8 Atualização transacional de create_organization() e can_manage_organization() (P4, P5)
+-- 4.8 can_manage_organization() e create_organization() transacionais (P4, P5)
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.can_manage_organization(org uuid)
 RETURNS boolean
@@ -529,10 +494,12 @@ SET search_path = public
 AS $$
   SELECT EXISTS (
     SELECT 1
-    FROM public.organization_members om
+    FROM public.organizations o
+    JOIN public.organization_members om ON om.organization_id = o.id
     JOIN public.member_roles mr ON mr.member_id = om.id
     JOIN public.roles r ON r.id = mr.role_id
-    WHERE om.organization_id = org
+    WHERE o.id = org
+      AND o.status = 'active'
       AND om.user_id = auth.uid()
       AND om.active = true
       AND r.code IN ('organization_owner', 'organization_administrator')
@@ -564,7 +531,6 @@ BEGIN
     RAISE EXCEPTION 'invalid_organization_name: nome deve ter entre 2 e 120 caracteres.';
   END IF;
 
-  -- Garante existência de profile (P3)
   IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = v_uid) THEN
     RAISE EXCEPTION 'profile_missing: perfil do usuário não encontrado.';
   END IF;
@@ -588,7 +554,6 @@ BEGIN
   INSERT INTO public.member_roles (member_id, role_id)
   VALUES (v_member_id, v_owner_role_id);
 
-  -- Ponte de compatibilidade temporária
   PERFORM public.sync_legacy_user_role(v_org_id, v_uid);
 
   INSERT INTO public.audit_logs (organization_id, actor_id, action, target_type, target_id, metadata)
@@ -609,24 +574,42 @@ REVOKE ALL ON FUNCTION public.create_organization(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_organization(text) TO authenticated;
 ```
 
----
+## 5. Grants e Revokes
+- `authenticated`: `SELECT` em `roles`, `permissions`, `role_permissions`, `member_roles`; `EXECUTE` em `can_manage_organization(uuid)` e `create_organization(text)`.
+- `PUBLIC` e `anon`: zero privilégios.
 
-## 4. Testes de Verificação
+## 6. RLS
+- Catálogo (`roles`, `permissions`, `role_permissions`): leitura para `authenticated`.
+- `member_roles_read_same_org`: leitura apenas de membros da mesma organização ativa usando `IN (SELECT public.current_organization_ids())` (P1).
 
-1. Tentar inserir `platform_super_admin` ou `participant` em `public.member_roles` -> deve falhar por `trg_validate_member_role_scope` (P7).
-2. Executar `public.create_organization('Produtora Teste')` autenticado -> deve criar `organizations`, `organization_members`, `member_roles` (`organization_owner`), `user_roles` (`owner`) e `audit_logs` na mesma transação.
-3. Verificar que `organization_owner` NÃO possui nenhuma permissão com `domain = 'platform'`.
+## 7. Funções
+- `validate_member_role_scope()`, `sync_legacy_user_role(uuid, uuid)`, `can_manage_organization(uuid)`, `create_organization(text)`.
 
----
+## 8. Triggers
+- `trg_validate_member_role_scope` (`BEFORE INSERT OR UPDATE ON public.member_roles`).
 
-## 5. Critérios de Sucesso
+## 9. Índices
+- `member_roles_member_idx`, `member_roles_role_idx`.
 
-- 19 papéis (6 globais + 13 organizacionais) e 52 permissões inseridas de forma idempotente.
-- `member_roles` protegida contra leitura cruzada entre organizações com `IN (SELECT public.current_organization_ids())` (P1).
-- `user_roles` sincronizada automaticamente sem divergência (P2/P5).
+## 10. Seeds
+- 19 papéis (6 `platform`, 13 organizacionais/evento/self) e 52 permissões + matriz `role_permissions` idempotentes.
 
----
+## 11. Validações
+- Trigger de escopo bloqueia papéis `platform` e `self` em `member_roles`.
+- `can_manage_organization` exige `organizations.status = 'active'`.
 
-## 6. Plano de Rollback
+## 12. Testes
+1. Inserir papel `platform_super_admin` em `member_roles` -> falha (`invalid_role_scope`).
+2. `create_organization` cria org + membro + `organization_owner` + `user_roles` + `audit_logs` atomicamente.
 
-- Remover novas tabelas (`member_roles`, `role_permissions`, `permissions`, `roles`) apenas se nenhuma migration posterior (C, D) estiver aplicada. Restaurar `create_organization()` e `can_manage_organization()` anteriores se necessário.
+## 13. Critérios de Sucesso
+- 19 papéis e 52 permissões semeados; zero divergência entre `member_roles` e `user_roles`.
+
+## 14. Riscos
+- Enquanto `listOrganizations` em `src/lib/organizations.functions.ts` ler `user_roles`, alterações manuais diretas no banco fora das RPCs causariam dessincronização (mitigado por `REVOKE ALL ... FROM authenticated` em `user_roles`).
+
+## 15. Rollback
+- Reexecutável via `IF NOT EXISTS` e `ON CONFLICT DO UPDATE/NOTHING`. Rollback exige remoção de C/D/E primeiro e restauração de `can_manage_organization`/`create_organization`.
+
+## 16. Pós-condições
+- Fonte única de verdade RBAC pronta para Master Admin (Migration C) e Convites (Migration D).

@@ -1,38 +1,36 @@
 # Migration 0 — Fundação e Segurança (SQL Proposto — NÃO Aplicado)
 
-> **Status:** Proposta revisável para aplicação via Lovable no banco de **homologação** (`tjzdryjssynpxtxnsdcw`). Não executar manualmente.
+> **Status:** Proposta revisada e endurecida (Fase 1.1) para aplicação via Lovable no banco de **homologação** (`tjzdryjssynpxtxnsdcw`). Não executar manualmente.
 
 ---
 
 ## 1. Objetivo
-
 Corrigir os achados estruturais **S1, S2, S3, S4, S5, P3 e P6** na fundação do banco antes da criação de novas tabelas:
 1. Associar `public.create_signup_profile()` a um trigger `AFTER INSERT ON auth.users` (S1/P3).
-2. Aplicar política de menor privilégio (revogar grants excessivos de `anon`, `authenticated` e `PUBLIC`) nas 5 tabelas existentes (S2/P6).
-3. Configurar `ALTER DEFAULT PRIVILEGES` para o proprietário efetivo das migrations (S3).
-4. Adicionar FK de `public.organization_members.user_id` para `auth.users(id)` (S5).
-5. Reforçar a imutabilidade de `public.audit_logs` com revogação de DML direto + trigger protetor para `anon`/`authenticated` (S4).
+2. Aplicar política de menor privilégio (revogar grants excessivos de `PUBLIC`, `anon`, `authenticated`) nas 5 tabelas existentes (S2/P6).
+3. Configurar `ALTER DEFAULT PRIVILEGES` para o papel executor das migrations (`postgres`) (S3).
+4. Adicionar FK de `public.organization_members.user_id` para `auth.users(id)` com `ON DELETE RESTRICT` para preservar integridade e rastreabilidade (S5).
+5. Endurecer `public.audit_logs` contra mutações de `anon`/`authenticated` via `REVOKE` + RLS + trigger `trg_audit_logs_immutable` compatível com PostgREST antigo e novo (S4).
 
----
+## 2. Pré-requisitos
+- Projeto confirmado: `tjzdryjssynpxtxnsdcw` (PostgreSQL 17.2).
+- Zero registros órfãos em `public.organization_members.user_id`.
 
-## 2. Pré-requisitos e Dependências
+## 3. Dependências
+- Depende apenas das 5 tabelas iniciais (`profiles`, `organizations`, `organization_members`, `user_roles`, `audit_logs`) e de `auth.users`.
 
-- Ambiente confirmado: `tjzdryjssynpxtxnsdcw` (PostgreSQL 17.2).
-- Tabelas existentes: `profiles`, `organizations`, `organization_members`, `user_roles`, `audit_logs`.
-- Nenhum registro órfão em `organization_members.user_id` (auditoria de 27/12/2026 confirmou 0 registros).
-
----
-
-## 3. Alterações, Funções, Grants e Políticas RLS (SQL Completo)
+## 4. SQL Completo
 
 ```sql
 -- ============================================================================
--- MIGRATION 0: FUNDAÇÃO E SEGURANÇA
+-- MIGRATION 0: FUNDAÇÃO E SEGURANÇA (REVISÃO FASE 1.1)
 -- Ambiente alvo: tjzdryjssynpxtxnsdcw (Homologação)
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 3.1 Provisionamento automático de profiles (S1 / P3)
+-- 4.1 Trigger de provisionamento automático de profiles (S1 / P3)
+-- Decisão explícita: falha no trigger aborta o INSERT em auth.users (atomicidade),
+-- garantindo que nunca exista usuário autenticado sem registro em public.profiles.
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.create_signup_profile()
 RETURNS trigger
@@ -44,7 +42,8 @@ DECLARE
   v_raw_name text;
   v_clean_name text;
 BEGIN
-  -- Sanitiza metadados não confiáveis do cliente (raw_user_meta_data)
+  -- Sanitiza metadados não confiáveis enviados pelo cliente no cadastro;
+  -- nunca lê ou grava papéis/permissões a partir de raw_user_meta_data.
   v_raw_name := COALESCE(
     NEW.raw_user_meta_data ->> 'display_name',
     NEW.raw_user_meta_data ->> 'full_name',
@@ -82,10 +81,11 @@ WHERE p.id IS NULL
 ON CONFLICT (id) DO NOTHING;
 
 -- ----------------------------------------------------------------------------
--- 3.2 Integridade referencial em organization_members (S5)
+-- 4.2 Integridade referencial em organization_members (S5)
+-- ON DELETE RESTRICT impede exclusão física em auth.users que deixe organizações
+-- sem proprietário ou apague histórico de membros por cascata cega.
+-- Exclusão de conta deve passar por rotina controlada (desativação + transferência).
 -- ----------------------------------------------------------------------------
--- ON DELETE CASCADE remove vínculos se a conta em auth.users for eliminada (LGPD),
--- desde que não haja bloqueio por último proprietário em operação de negócio.
 DO $$
 BEGIN
   IF NOT EXISTS (
@@ -96,13 +96,13 @@ BEGIN
   ) THEN
     ALTER TABLE public.organization_members
       ADD CONSTRAINT organization_members_user_id_fkey
-      FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+      FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE RESTRICT;
   END IF;
 END;
 $$;
 
 -- ----------------------------------------------------------------------------
--- 3.3 Política de menor privilégio nas 5 tabelas existentes (S2 / P6)
+-- 4.3 Política de menor privilégio nas 5 tabelas existentes (S2 / P6)
 -- ----------------------------------------------------------------------------
 REVOKE ALL ON TABLE
   public.profiles,
@@ -112,22 +112,14 @@ REVOKE ALL ON TABLE
   public.audit_logs
 FROM PUBLIC, anon, authenticated;
 
--- profiles: leitura e atualização própria (inserção feita exclusivamente pelo trigger)
 GRANT SELECT, UPDATE (display_name, preferences) ON public.profiles TO authenticated;
+GRANT SELECT ON TABLE
+  public.organizations,
+  public.organization_members,
+  public.user_roles,
+  public.audit_logs
+TO authenticated;
 
--- organizations: leitura direta via RLS; criação e renomeação via RPCs SECURITY DEFINER
-GRANT SELECT ON public.organizations TO authenticated;
-
--- organization_members: leitura via RLS; escrita exclusivamente via RPCs
-GRANT SELECT ON public.organization_members TO authenticated;
-
--- user_roles: leitura via RLS; escrita exclusivamente via RPCs
-GRANT SELECT ON public.user_roles TO authenticated;
-
--- audit_logs: leitura via RLS; escrita exclusivamente via RPCs / service_role
-GRANT SELECT ON public.audit_logs TO authenticated;
-
--- service_role mantém privilégios administrativos necessários
 GRANT ALL ON TABLE
   public.profiles,
   public.organizations,
@@ -137,10 +129,8 @@ GRANT ALL ON TABLE
 TO service_role;
 
 -- ----------------------------------------------------------------------------
--- 3.4 Privilégios padrão do schema public (S3)
+-- 4.4 Privilégios padrão do schema public (S3)
 -- ----------------------------------------------------------------------------
--- Nota: ALTER DEFAULT PRIVILEGES afeta apenas objetos criados pelo role atual
--- (no Lovable/Supabase, migrations rodam tipicamente como postgres).
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC, anon;
 
@@ -160,21 +150,27 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   GRANT ALL ON SEQUENCES TO service_role;
 
 -- ----------------------------------------------------------------------------
--- 3.5 Imutabilidade defensiva de audit_logs (S4)
+-- 4.5 Proteção defensiva de audit_logs contra mutação pelo cliente (S4)
+-- Limitação documentada: postgres (dono) e service_role mantêm capacidade de
+-- manutenção legal/LGPD; clientes PostgREST (anon/authenticated) são bloqueados
+-- por REVOKE + RLS + trigger.
 -- ----------------------------------------------------------------------------
--- Limitação documentada: superusuários/postgres e service_role no mesmo banco
--- administrativo ainda podem realizar manutenção legal/LGPD quando autorizada.
--- Para anon e authenticated, além de REVOKE + RLS, o trigger bloqueia qualquer UPDATE/DELETE.
 CREATE OR REPLACE FUNCTION public.prevent_audit_log_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+DECLARE
+  v_jwt_role text;
 BEGIN
-  -- Permite manutenção explícita apenas via role administrativo de banco (postgres/service_role)
-  -- quando a sessão não está atuando como cliente autenticado/anônimo PostgREST.
-  IF current_setting('request.jwt.claim.role', true) IN ('anon', 'authenticated') THEN
+  v_jwt_role := COALESCE(
+    NULLIF(current_setting('request.jwt.claim.role', true), ''),
+    NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
+    current_user
+  );
+
+  IF v_jwt_role IN ('anon', 'authenticated') THEN
     RAISE EXCEPTION 'audit_logs_immutable: registros de auditoria não podem ser alterados ou excluídos pelo cliente.';
   END IF;
 
@@ -194,32 +190,51 @@ CREATE TRIGGER trg_audit_logs_immutable
   EXECUTE FUNCTION public.prevent_audit_log_mutation();
 ```
 
----
+## 5. Grants e Revokes
+- `PUBLIC` e `anon`: zero privilégios nas 5 tabelas e em funções novas.
+- `authenticated`: `SELECT` nas 5 tabelas (filtrado por RLS) e `UPDATE (display_name, preferences)` em `profiles`.
+- `service_role`: `ALL` nas 5 tabelas.
+- `supabase_auth_admin`, `postgres`, `service_role`: `EXECUTE` em `create_signup_profile()`.
 
-## 4. Índices e Seeds
+## 6. RLS
+- Mantém RLS habilitado nas 5 tabelas existentes.
 
-- Nenhum novo índice ou seed nesta migration (fundação de segurança sobre objetos existentes).
+## 7. Funções
+- `public.create_signup_profile()` (`SECURITY DEFINER`, `SET search_path = public`).
+- `public.prevent_audit_log_mutation()` (`SECURITY DEFINER`, `SET search_path = public`).
 
----
+## 8. Triggers
+- `on_auth_user_created` (`AFTER INSERT ON auth.users`).
+- `trg_audit_logs_immutable` (`BEFORE UPDATE OR DELETE ON public.audit_logs`).
 
-## 5. Testes de Verificação (Pós-Aplicação em Homologação)
+## 9. Índices
+- Não cria novos índices nesta migration.
 
-1. Criar usuário de teste via Auth e confirmar que `public.profiles` recebeu 1 registro com `id = auth.users.id` e `display_name` sanitizado.
-2. Tentar `INSERT`, `UPDATE`, `DELETE` e `TRUNCATE` diretamente em `public.audit_logs` com JWT `authenticated` e `anon` -> deve falhar por permissão SQL e/ou trigger.
-3. Tentar inserir em `public.organization_members` com `user_id` inexistente em `auth.users` -> deve falhar por violação de FK.
-4. Verificar em `information_schema.role_table_grants` que `anon` não possui nenhum privilégio nas 5 tabelas.
+## 10. Seeds
+- Backfill idempotente de `profiles` para contas existentes sem perfil (`ON CONFLICT (id) DO NOTHING`).
 
----
+## 11. Validações
+- Sanitização de `display_name` removendo caracteres de controle e truncando em 120 chars.
+- Verificação de existência prévia da constraint `organization_members_user_id_fkey`.
 
-## 6. Critérios de Sucesso
+## 12. Testes
+1. Criar usuário via Auth -> verificar criação automática de `profiles` com `id = auth.users.id`.
+2. Tentar `UPDATE`/`DELETE`/`INSERT` em `audit_logs` via `authenticated` e `anon` -> deve falhar.
+3. Tentar inserir `organization_members` com `user_id` inexistente em `auth.users` -> deve falhar por FK.
+4. Verificar compatibilidade de `create_organization()` e `rename_organization()` após `REVOKE`.
 
-- Trigger `on_auth_user_created` ativo em `auth.users`.
-- `anon` sem grants nas 5 tabelas; `authenticated` apenas com `SELECT` (e `UPDATE(display_name, preferences)` em `profiles`).
-- FK `organization_members_user_id_fkey` criada.
+## 13. Critérios de Sucesso
+- Trigger `on_auth_user_created` ativo.
+- `anon` com zero grants; `authenticated` restrito ao mínimo necessário.
+- FK `organization_members_user_id_fkey` (`ON DELETE RESTRICT`) criada.
 
----
+## 14. Riscos
+- Se `migrations` no Lovable forem executadas por role diferente de `postgres`, o `ALTER DEFAULT PRIVILEGES FOR ROLE postgres` não atingirá objetos desse outro role (conferir executor efetivo na aplicação).
+- `audit_logs` não é fisicamente imutável contra `postgres`/`service_role` no mesmo banco administrativo.
 
-## 7. Plano de Rollback
+## 15. Rollback
+- Reexecutável com verificação prévia (`IF NOT EXISTS` / `CREATE OR REPLACE` / `DROP IF EXISTS`).
+- Rollback: remover triggers `on_auth_user_created` e `trg_audit_logs_immutable`, e remover FK `organization_members_user_id_fkey` se necessário. **Não** restaurar grants amplos para `anon`/`PUBLIC`.
 
-- Remover trigger `on_auth_user_created` e `trg_audit_logs_immutable` se necessário em janela de manutenção.
-- Não reverter `REVOKE` para privilégios permissivos de `anon`/`PUBLIC` em produção/homologação.
+## 16. Pós-condições
+- Fundação segura pronta para receber as Migrations A–E.

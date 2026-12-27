@@ -1,32 +1,28 @@
 # Migration C — Master Admin e Governança Global (SQL Proposto — NÃO Aplicado)
 
-> **Status:** Proposta revisável para aplicação via Lovable no banco de **homologação** (`tjzdryjssynpxtxnsdcw`). Não executar manualmente.
+> **Status:** Proposta revisada e endurecida (Fase 1.1) para aplicação via Lovable no banco de **homologação** (`tjzdryjssynpxtxnsdcw`). Não executar manualmente.
 
 ---
 
 ## 1. Objetivo
+Implementar `public.platform_admins`, as funções centralizadas `public.is_platform_admin()`, `public.has_platform_permission(text)` e `public.has_org_permission(uuid, text)` (exigindo `organizations.status = 'active'`), políticas administrativas sem recursão de RLS (P10) e `public.bootstrap_first_platform_admin(uuid)` restrito a `service_role`.
 
-Implementar a tabela `public.platform_admins`, as funções centralizadas `public.is_platform_admin()`, `public.has_platform_permission(text)` e `public.has_org_permission(uuid, text)`, políticas administrativas sem recursão de RLS (P10) e o procedimento privilegiado `public.bootstrap_first_platform_admin(uuid)` com proteção contra concorrência e escalada de privilégios (P4, P6, P7).
-
----
-
-## 2. Pré-requisitos e Dependências
-
+## 2. Pré-requisitos
 - **Migrations 0, A e B** aplicadas.
-- Papel `platform_super_admin` (`scope = 'platform'`) presente em `public.roles`.
 
----
+## 3. Dependências
+- `public.profiles`, `public.roles`, `public.permissions`, `public.role_permissions`, `public.organization_members`, `public.member_roles`, `public.organizations`, `auth.users`.
 
-## 3. Alterações, Grants, Políticas RLS e Funções (SQL Completo)
+## 4. SQL Completo
 
 ```sql
 -- ============================================================================
--- MIGRATION C: MASTER ADMIN E AUTORIZAÇÃO CENTRALIZADA
+-- MIGRATION C: MASTER ADMIN E AUTORIZAÇÃO CENTRALIZADA (REVISÃO FASE 1.1)
 -- Ambiente alvo: tjzdryjssynpxtxnsdcw (Homologação)
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 3.1 Tabela platform_admins (vinculada a profiles e roles de escopo platform)
+-- 4.1 Tabela platform_admins (escopo platform exclusivamente)
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.platform_admins (
   user_id uuid PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -37,7 +33,6 @@ CREATE TABLE IF NOT EXISTS public.platform_admins (
   revoked_at timestamptz
 );
 
--- P7: Garante que platform_admins só aceita papéis com scope = 'platform'
 CREATE OR REPLACE FUNCTION public.validate_platform_admin_role_scope()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -74,7 +69,7 @@ GRANT SELECT ON TABLE public.platform_admins TO authenticated;
 GRANT ALL ON TABLE public.platform_admins TO service_role;
 
 -- ----------------------------------------------------------------------------
--- 3.2 Funções de autorização centralizadas (SECURITY DEFINER, P4, P5, P6)
+-- 4.2 Funções de autorização centralizadas (SECURITY DEFINER, P4, P5, P6)
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.is_platform_admin()
 RETURNS boolean
@@ -119,6 +114,7 @@ $$;
 REVOKE ALL ON FUNCTION public.has_platform_permission(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.has_platform_permission(text) TO authenticated;
 
+-- Hardening Fase 1.1: exige organização com status = 'active'
 CREATE OR REPLACE FUNCTION public.has_org_permission(org uuid, perm_code text)
 RETURNS boolean
 LANGUAGE sql
@@ -128,12 +124,14 @@ SET search_path = public
 AS $$
   SELECT EXISTS (
     SELECT 1
-    FROM public.organization_members om
+    FROM public.organizations o
+    JOIN public.organization_members om ON om.organization_id = o.id
     JOIN public.member_roles mr ON mr.member_id = om.id
     JOIN public.roles r ON r.id = mr.role_id
     JOIN public.role_permissions rp ON rp.role_id = r.id
     JOIN public.permissions p ON p.id = rp.permission_id
-    WHERE om.organization_id = org
+    WHERE o.id = org
+      AND o.status = 'active'
       AND om.user_id = auth.uid()
       AND om.active = true
       AND r.scope IN ('organization', 'event')
@@ -145,16 +143,16 @@ REVOKE ALL ON FUNCTION public.has_org_permission(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.has_org_permission(uuid, text) TO authenticated;
 
 -- ----------------------------------------------------------------------------
--- 3.3 Políticas de leitura administrativa sem recursão (P10)
+-- 4.3 Políticas de leitura administrativa sem recursão (P10)
 -- ----------------------------------------------------------------------------
 DROP POLICY IF EXISTS "platform_admins_read_self_or_admin" ON public.platform_admins;
 CREATE POLICY "platform_admins_read_self_or_admin" ON public.platform_admins
   FOR SELECT TO authenticated
   USING (user_id = auth.uid() OR public.has_platform_permission('platform.admins.manage'));
 
--- Consolida política de profiles (P10: substitui profiles_read_self da Migration A)
 DROP POLICY IF EXISTS "profiles_read_self" ON public.profiles;
 DROP POLICY IF EXISTS "profiles_admin_read" ON public.profiles;
+DROP POLICY IF EXISTS "profiles_read_self_or_platform" ON public.profiles;
 CREATE POLICY "profiles_read_self_or_platform" ON public.profiles
   FOR SELECT TO authenticated
   USING (id = auth.uid() OR public.has_platform_permission('platform.users.view'));
@@ -180,7 +178,10 @@ CREATE POLICY "audit_logs_admin_read" ON public.audit_logs
   USING (public.has_platform_permission('platform.audit.view'));
 
 -- ----------------------------------------------------------------------------
--- 3.4 Bootstrap seguro e único do primeiro Master Admin (exclusivo service_role)
+-- 4.4 Bootstrap seguro e único do primeiro Master Admin (exclusivo service_role)
+-- Nota: current_user dentro de SECURITY DEFINER é o dono da função (postgres),
+-- portanto a restrição de chamador é garantida por REVOKE ALL ... FROM PUBLIC, anon, authenticated
+-- + GRANT EXECUTE exclusivamente para service_role (e recusa explícita se houver JWT de cliente).
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.bootstrap_first_platform_admin(target_user_id uuid)
 RETURNS uuid
@@ -191,19 +192,27 @@ AS $$
 DECLARE
   v_super_admin_role_id uuid;
   v_user_confirmed boolean;
+  v_jwt_role text;
 BEGIN
+  v_jwt_role := COALESCE(
+    NULLIF(current_setting('request.jwt.claim.role', true), ''),
+    NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
+    ''
+  );
+  IF v_jwt_role IN ('anon', 'authenticated') THEN
+    RAISE EXCEPTION 'forbidden: bootstrap não pode ser executado por cliente.';
+  END IF;
+
   IF target_user_id IS NULL THEN
     RAISE EXCEPTION 'invalid_argument: target_user_id é obrigatório.';
   END IF;
 
-  -- Lock exclusivo na tabela para impedir dois bootstraps concorrentes
   LOCK TABLE public.platform_admins IN SHARE ROW EXCLUSIVE MODE;
 
   IF EXISTS (SELECT 1 FROM public.platform_admins) THEN
     RAISE EXCEPTION 'bootstrap_already_completed: já existe administrador global registrado.';
   END IF;
 
-  -- Confirma conta real em auth.users com e-mail verificado
   SELECT (u.email_confirmed_at IS NOT NULL)
   INTO v_user_confirmed
   FROM auth.users u
@@ -217,7 +226,6 @@ BEGIN
     RAISE EXCEPTION 'email_not_confirmed: usuário deve possuir e-mail confirmado.';
   END IF;
 
-  -- Exige perfil consistente
   IF NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = target_user_id) THEN
     RAISE EXCEPTION 'profile_missing: usuário não possui registro em public.profiles.';
   END IF;
@@ -258,24 +266,43 @@ REVOKE ALL ON FUNCTION public.bootstrap_first_platform_admin(uuid) FROM PUBLIC, 
 GRANT EXECUTE ON FUNCTION public.bootstrap_first_platform_admin(uuid) TO service_role;
 ```
 
----
+## 5. Grants e Revokes
+- `platform_admins`: `SELECT` para `authenticated` (filtrado por RLS); `ALL` para `service_role`.
+- `is_platform_admin()`, `has_platform_permission(text)`, `has_org_permission(uuid, text)`: `EXECUTE` apenas para `authenticated`.
+- `bootstrap_first_platform_admin(uuid)`: `EXECUTE` apenas para `service_role` (revogado de `PUBLIC`, `anon`, `authenticated`).
 
-## 4. Testes de Verificação
+## 6. RLS
+- Políticas de leitura global usando `has_platform_permission(...)` (`SECURITY DEFINER`, sem recursão).
 
-1. Usuário `authenticated` tenta chamar `bootstrap_first_platform_admin` -> deve falhar por falta de `EXECUTE`.
-2. Usuário comum tenta `INSERT` ou `UPDATE` em `platform_admins` -> deve falhar por `REVOKE` + RLS.
-3. Chamar `bootstrap_first_platform_admin` duas vezes via `service_role` -> segunda chamada deve falhar com `bootstrap_already_completed`.
-4. Verificar que `has_platform_permission` retorna `false` para `organization_owner`.
+## 7. Funções
+- `validate_platform_admin_role_scope()`, `is_platform_admin()`, `has_platform_permission(text)`, `has_org_permission(uuid, text)`, `bootstrap_first_platform_admin(uuid)`.
 
----
+## 8. Triggers
+- `trg_validate_platform_admin_role_scope` (`BEFORE INSERT OR UPDATE ON public.platform_admins`).
 
-## 5. Critérios de Sucesso
+## 9. Índices
+- PK em `platform_admins(user_id)`.
 
-- Nenhuma recursão RLS nas políticas que usam `has_platform_permission()`.
-- `bootstrap_first_platform_admin` executável apenas por `service_role`, com lock transacional e auditoria.
+## 10. Seeds
+- Nenhum seed automático de administrador global (bootstrap controlado).
 
----
+## 11. Validações
+- Escopo `platform` obrigatório em `platform_admins`.
+- `bootstrap_first_platform_admin` valida `email_confirmed_at IS NOT NULL`, existência em `profiles` e unicidade com lock exclusivo.
 
-## 6. Plano de Rollback
+## 12. Testes
+1. `authenticated` chama `bootstrap_first_platform_admin` -> falha por falta de `EXECUTE`.
+2. `service_role` chama duas vezes -> segunda falha com `bootstrap_already_completed`.
+3. `has_org_permission` em organização `'suspended'` -> retorna `false`.
 
-- Dropar funções e `platform_admins` caso não haja dependentes das Migrations D/E aplicadas.
+## 13. Critérios de Sucesso
+- Zero recursão RLS; separação estrita entre `platform_*` e papéis organizacionais.
+
+## 14. Riscos
+- Operador com acesso direto `postgres` (SQL Editor) pode executar funções `SECURITY DEFINER` administrativas; mitigado por governança de acesso ao painel Lovable/Supabase.
+
+## 15. Rollback
+- Reexecutável com `CREATE OR REPLACE` / `DROP POLICY IF EXISTS`. Rollback: remover políticas, funções e `platform_admins` após reverter D e E.
+
+## 16. Pós-condições
+- Governança global e funções de permissão prontas para Convites (Migration D) e CRM/LGPD (Migration E).
