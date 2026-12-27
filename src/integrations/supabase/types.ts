@@ -1820,6 +1820,139 @@ export type Database = {
           },
         ]
       }
+      omnichannel_dispatches: {
+        Row: {
+          channel: string
+          created_at: string
+          created_by: string | null
+          error_message: string | null
+          event_id: string | null
+          id: string
+          organization_id: string
+          provider_message_id: string | null
+          recipient_contact: string
+          rendered_preview: string
+          status: string
+          template_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          created_at?: string
+          created_by?: string | null
+          error_message?: string | null
+          event_id?: string | null
+          id?: string
+          organization_id: string
+          provider_message_id?: string | null
+          recipient_contact: string
+          rendered_preview: string
+          status?: string
+          template_id?: string | null
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          error_message?: string | null
+          event_id?: string | null
+          id?: string
+          organization_id?: string
+          provider_message_id?: string | null
+          recipient_contact?: string
+          rendered_preview?: string
+          status?: string
+          template_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "omnichannel_dispatches_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "omnichannel_dispatches_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "omnichannel_dispatches_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "omnichannel_dispatches_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "omnichannel_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      omnichannel_templates: {
+        Row: {
+          active: boolean
+          body_template: string
+          channel: string
+          created_at: string
+          created_by: string | null
+          id: string
+          organization_id: string
+          subject: string | null
+          template_name: string
+          trigger_event: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          body_template: string
+          channel: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id: string
+          subject?: string | null
+          template_name: string
+          trigger_event: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          body_template?: string
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id?: string
+          subject?: string | null
+          template_name?: string
+          trigger_event?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "omnichannel_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "omnichannel_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_branding: {
         Row: {
           accent_color: string
@@ -2388,6 +2521,71 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      predictive_bi_snapshots: {
+        Row: {
+          break_even_gap_cents: number
+          created_at: string
+          event_id: string | null
+          forecast_horizon_days: number
+          generated_by: string | null
+          id: string
+          margin_alert_level: string
+          organization_id: string
+          projected_revenue_cents: number
+          projected_tickets: number
+          recommendation: string
+        }
+        ComputedFields: never
+        Insert: {
+          break_even_gap_cents?: number
+          created_at?: string
+          event_id?: string | null
+          forecast_horizon_days?: number
+          generated_by?: string | null
+          id?: string
+          margin_alert_level?: string
+          organization_id: string
+          projected_revenue_cents?: number
+          projected_tickets?: number
+          recommendation: string
+        }
+        Update: {
+          break_even_gap_cents?: number
+          created_at?: string
+          event_id?: string | null
+          forecast_horizon_days?: number
+          generated_by?: string | null
+          id?: string
+          margin_alert_level?: string
+          organization_id?: string
+          projected_revenue_cents?: number
+          projected_tickets?: number
+          recommendation?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "predictive_bi_snapshots_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "predictive_bi_snapshots_generated_by_fkey"
+            columns: ["generated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "predictive_bi_snapshots_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
