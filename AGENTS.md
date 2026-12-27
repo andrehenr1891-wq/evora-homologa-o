@@ -39,4 +39,10 @@ use the editor.
 
 ## Environment isolation
 
-- Reserve this project for production and use an independent Lovable Cloud project for homologation; prove separation of data, accounts, storage and external services before explicitly authorized write tests, because preview and published code in one project share data.
+- Reserve production (`wcmedqcbcijaasuuiysd`) as strictly blocked; keep Lovable Cloud (`tjzdryjssynpxtxnsdcw`) as reference during transition to the dedicated Supabase homologation project.
+
+## Controlled Supabase CLI migrations (approved governance)
+
+- `supabase/migrations/` is authorized exclusively for sequentially versioned SQL migrations (`0 -> A -> B -> C -> D -> E`) derived from reviewed `docs/sql-proposto/` files, with SHA-256 tracking, individual validation, and explicit authorization per remote execution. Never edit already-applied migrations in place.
+- `src/integrations/supabase/types.ts` may be regenerated exclusively via the official Supabase CLI (`supabase gen types typescript`), never edited by hand.
+- `drizzle/` remains protected and must not be edited manually.
