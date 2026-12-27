@@ -81,6 +81,139 @@ export type Database = {
           },
         ]
       }
+      budget_items: {
+        Row: {
+          actual_cost_cents: number
+          budget_id: string
+          category: string
+          created_at: string
+          description: string
+          id: string
+          notes: string | null
+          organization_id: string
+          quantity: number
+          unit_cost_cents: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_cost_cents?: number
+          budget_id: string
+          category: string
+          created_at?: string
+          description: string
+          id?: string
+          notes?: string | null
+          organization_id: string
+          quantity?: number
+          unit_cost_cents?: number
+          updated_at?: string
+        }
+        Update: {
+          actual_cost_cents?: number
+          budget_id?: string
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          quantity?: number
+          unit_cost_cents?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_items_budget_id_fkey"
+            columns: ["budget_id"]
+            isOneToOne: false
+            referencedRelation: "budgets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_items_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budgets: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          created_by: string
+          event_id: string
+          id: string
+          notes: string | null
+          organization_id: string
+          status: string
+          tax_rate_bps: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by: string
+          event_id: string
+          id?: string
+          notes?: string | null
+          organization_id: string
+          status?: string
+          tax_rate_bps?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by?: string
+          event_id?: string
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          status?: string
+          tax_rate_bps?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budgets_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budgets_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budgets_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budgets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_leads: {
         Row: {
           company: string | null
@@ -493,6 +626,145 @@ export type Database = {
           },
           {
             foreignKeyName: "events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_accounts: {
+        Row: {
+          account_type: string
+          active: boolean
+          created_at: string
+          currency: string
+          id: string
+          name: string
+          organization_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_type?: string
+          active?: boolean
+          created_at?: string
+          currency?: string
+          id?: string
+          name: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          account_type?: string
+          active?: boolean
+          created_at?: string
+          currency?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_accounts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_transactions: {
+        Row: {
+          account_id: string
+          amount_cents: number
+          budget_item_id: string | null
+          category: string
+          cost_center: string | null
+          created_at: string
+          created_by: string
+          description: string
+          direction: string
+          due_date: string
+          event_id: string | null
+          id: string
+          organization_id: string
+          revenue_bucket: string
+          settled_at: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          amount_cents: number
+          budget_item_id?: string | null
+          category: string
+          cost_center?: string | null
+          created_at?: string
+          created_by: string
+          description: string
+          direction: string
+          due_date?: string
+          event_id?: string | null
+          id?: string
+          organization_id: string
+          revenue_bucket: string
+          settled_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          amount_cents?: number
+          budget_item_id?: string | null
+          category?: string
+          cost_center?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string
+          direction?: string
+          due_date?: string
+          event_id?: string | null
+          id?: string
+          organization_id?: string
+          revenue_bucket?: string
+          settled_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_transactions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_transactions_budget_item_id_fkey"
+            columns: ["budget_item_id"]
+            isOneToOne: false
+            referencedRelation: "budget_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_transactions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_transactions_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_transactions_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"

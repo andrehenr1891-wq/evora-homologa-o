@@ -262,6 +262,11 @@ function Organizations() {
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm">
+            <Link to="/financeiro" search={selected ? { org: selected.id } : {}}>
+              Orçamentos e financeiro
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
             <Link to="/admin">Master Admin</Link>
           </Button>
         </div>
