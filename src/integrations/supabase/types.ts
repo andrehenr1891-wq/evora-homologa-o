@@ -1660,6 +1660,180 @@ export type Database = {
         }
         Relationships: []
       }
+      photo_assets: {
+        Row: {
+          bib_tag: string | null
+          created_at: string
+          gallery_id: string
+          id: string
+          organization_id: string
+          price_cents: number
+          storage_path: string
+          title: string
+          uploaded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          bib_tag?: string | null
+          created_at?: string
+          gallery_id: string
+          id?: string
+          organization_id: string
+          price_cents?: number
+          storage_path: string
+          title: string
+          uploaded_by: string
+        }
+        Update: {
+          bib_tag?: string | null
+          created_at?: string
+          gallery_id?: string
+          id?: string
+          organization_id?: string
+          price_cents?: number
+          storage_path?: string
+          title?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_assets_gallery_id_fkey"
+            columns: ["gallery_id"]
+            isOneToOne: false
+            referencedRelation: "photo_galleries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_assets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_assets_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      photo_galleries: {
+        Row: {
+          commission_rate_bps: number
+          created_at: string
+          created_by: string
+          description: string | null
+          event_id: string
+          id: string
+          organization_id: string
+          published: boolean
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          commission_rate_bps?: number
+          created_at?: string
+          created_by: string
+          description?: string | null
+          event_id: string
+          id?: string
+          organization_id: string
+          published?: boolean
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          commission_rate_bps?: number
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          event_id?: string
+          id?: string
+          organization_id?: string
+          published?: boolean
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_galleries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_galleries_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_galleries_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      photo_orders: {
+        Row: {
+          amount_cents: number
+          asset_id: string
+          buyer_user_id: string
+          created_at: string
+          id: string
+          organization_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          asset_id: string
+          buyer_user_id: string
+          created_at?: string
+          id?: string
+          organization_id: string
+          status?: string
+        }
+        Update: {
+          amount_cents?: number
+          asset_id?: string
+          buyer_user_id?: string
+          created_at?: string
+          id?: string
+          organization_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_orders_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "photo_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_orders_buyer_user_id_fkey"
+            columns: ["buyer_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_orders_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plans: {
         Row: {
           active: boolean
@@ -2298,6 +2472,152 @@ export type Database = {
           },
           {
             foreignKeyName: "sponsorship_deliverables_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sports_categories: {
+        Row: {
+          created_at: string
+          created_by: string
+          distance_km: number | null
+          event_id: string
+          id: string
+          max_age: number | null
+          min_age: number | null
+          modality: string
+          name: string
+          organization_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          distance_km?: number | null
+          event_id: string
+          id?: string
+          max_age?: number | null
+          min_age?: number | null
+          modality: string
+          name: string
+          organization_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          distance_km?: number | null
+          event_id?: string
+          id?: string
+          max_age?: number | null
+          min_age?: number | null
+          modality?: string
+          name?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sports_categories_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sports_categories_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sports_categories_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sports_registrations: {
+        Row: {
+          athlete_email: string | null
+          athlete_name: string
+          bib_number: number | null
+          category_id: string
+          created_at: string
+          created_by: string
+          event_id: string
+          finish_time_ms: number | null
+          id: string
+          kit_picked_up_at: string | null
+          organization_id: string
+          overall_rank: number | null
+          team_name: string | null
+          tshirt_size: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_email?: string | null
+          athlete_name: string
+          bib_number?: number | null
+          category_id: string
+          created_at?: string
+          created_by: string
+          event_id: string
+          finish_time_ms?: number | null
+          id?: string
+          kit_picked_up_at?: string | null
+          organization_id: string
+          overall_rank?: number | null
+          team_name?: string | null
+          tshirt_size?: string | null
+          updated_at?: string
+        }
+        Update: {
+          athlete_email?: string | null
+          athlete_name?: string
+          bib_number?: number | null
+          category_id?: string
+          created_at?: string
+          created_by?: string
+          event_id?: string
+          finish_time_ms?: number | null
+          id?: string
+          kit_picked_up_at?: string | null
+          organization_id?: string
+          overall_rank?: number | null
+          team_name?: string | null
+          tshirt_size?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sports_registrations_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "sports_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sports_registrations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sports_registrations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sports_registrations_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
