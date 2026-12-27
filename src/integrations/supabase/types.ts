@@ -1396,6 +1396,7 @@ export type Database = {
       }
       organizations: {
         Row: {
+          active: boolean
           created_at: string
           id: string
           name: string
@@ -1405,6 +1406,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          active?: boolean
           created_at?: string
           id?: string
           name: string
@@ -1413,6 +1415,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          active?: boolean
           created_at?: string
           id?: string
           name?: string
@@ -1421,6 +1424,57 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      payment_gateway_configs: {
+        Row: {
+          active: boolean
+          created_at: string
+          default_fee_bps: number
+          environment: string
+          id: string
+          notes: string | null
+          provider: string
+          split_enabled: boolean
+          updated_at: string
+          updated_by: string | null
+          webhook_endpoint: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          default_fee_bps?: number
+          environment?: string
+          id?: string
+          notes?: string | null
+          provider: string
+          split_enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          webhook_endpoint?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          default_fee_bps?: number
+          environment?: string
+          id?: string
+          notes?: string | null
+          provider?: string
+          split_enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          webhook_endpoint?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_gateway_configs_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payment_transactions: {
         Row: {

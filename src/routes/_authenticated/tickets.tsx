@@ -10,6 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
 import { SiteShell } from "@/components/brand/site-shell";
+import { OrgNav } from "@/components/layout/org-nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatBrlFromCents } from "@/modules/finance/schemas";
@@ -220,6 +221,12 @@ function TicketsPage() {
             </Link>
           </Button>
         </div>
+
+        <OrgNav
+          organizationId={selectedOrg?.id}
+          organizationName={selectedOrg?.name}
+          active="tickets"
+        />
 
         <aside className="notice">
           Pagamentos pagos permanecem em estado pendente até configuração das credenciais do gateway

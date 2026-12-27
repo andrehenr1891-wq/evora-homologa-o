@@ -8,11 +8,15 @@ import {
 } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { z } from "zod";
 import { SiteShell } from "@/components/brand/site-shell";
+import { OrgNav } from "@/components/layout/org-nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getOrganization360Overview } from "@/lib/analytics.functions";
+import { formatBrlFromCents } from "@/modules/finance/schemas";
 import {
   listOrganizations,
   createOrganization,
@@ -97,6 +101,7 @@ function Organizations() {
   const acceptInvite = useServerFn(acceptOrganizationInvitation);
   const fetchPrivacyRequests = useServerFn(listOwnPrivacyRequests);
   const createPrivacyRequest = useServerFn(createOwnPrivacyRequest);
+  const fetch360Overview = useServerFn(getOrganization360Overview);
 
   const [message, setMessage] = useState("");
   const [generatedToken, setGeneratedToken] = useState<string | null>(null);
@@ -125,6 +130,13 @@ function Organizations() {
   const privacyQuery = useQuery({
     queryKey: ["own-privacy-requests"],
     queryFn: () => fetchPrivacyRequests(),
+    retry: false,
+  });
+
+  const overview360Query = useQuery({
+    queryKey: ["org-360", selected?.id],
+    queryFn: () => fetch360Overview({ data: { organizationId: selected!.id } }),
+    enabled: Boolean(selected?.id),
     retry: false,
   });
   const creation = useMutation({
@@ -255,36 +267,107 @@ function Organizations() {
           Conectado ao projeto Supabase EVORA Homologação. Alterações de organização, convites e
           solicitações LGPD são persistidas com RLS e funções transacionais.
         </aside>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Button asChild size="sm">
-            <Link to="/eventos" search={selected ? { org: selected.id } : {}}>
-              Gerenciar eventos
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/financeiro" search={selected ? { org: selected.id } : {}}>
-              Orçamentos e financeiro
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/parceiros" search={selected ? { org: selected.id } : {}}>
-              Fornecedores e patrocinadores
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/tickets" search={selected ? { org: selected.id } : {}}>
-              Tickets e check-in
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/market" search={selected ? { org: selected.id } : {}}>
-              EVORA Market
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/admin">Master Admin</Link>
-          </Button>
+        <div className="mt-4">
+          <OrgNav
+            organizationId={selected?.id}
+            organizationName={selected?.name}
+            planName={overview360Query.data?.subscription?.planName}
+            active="organizacoes"
+          />
         </div>
+        {overview360Query.data && (
+          <section className="mt-6 space-y-6">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border border-border bg-card p-4">
+                <div className="text-xs text-muted-foreground">Eventos da organização</div>
+                <div className="mt-1 font-mono text-2xl font-semibold">
+                  {overview360Query.data.health.totalEvents}
+                </div>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <div className="text-xs text-muted-foreground">Tarefas atrasadas</div>
+                <div className="mt-1 font-mono text-2xl font-semibold">
+                  {overview360Query.data.health.overdueTasks}
+                </div>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <div className="text-xs text-muted-foreground">
+                  Entregas de patrocínio pendentes
+                </div>
+                <div className="mt-1 font-mono text-2xl font-semibold">
+                  {overview360Query.data.health.pendingDeliverables}
+                </div>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <div className="text-xs text-muted-foreground">Fornecedores em andamento</div>
+                <div className="mt-1 font-mono text-2xl font-semibold">
+                  {overview360Query.data.health.activeEngagements}
+                </div>
+              </div>
+            </div>
+
+            {overview360Query.data.breakEvenByEvent.length > 0 && (
+              <div className="rounded-lg border border-border bg-card p-4">
+                <h2 className="mb-3 font-display text-lg font-semibold">
+                  Calculadora de Ponto de Equilíbrio (Break-even por Evento)
+                </h2>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {overview360Query.data.breakEvenByEvent.map((be) => (
+                    <div key={be.eventId} className="rounded border border-border p-3 text-xs">
+                      <div className="font-medium text-sm">{be.eventTitle}</div>
+                      <div className="mt-1 text-muted-foreground">
+                        Orçamento previsto: {formatBrlFromCents(be.plannedBudgetCents)} · Ticket
+                        médio: {formatBrlFromCents(be.avgTicketCents)}
+                      </div>
+                      <div className="mt-1 font-mono">
+                        Vendidos: {be.soldTickets} / Meta Break-even: {be.breakEvenTickets} (
+                        {be.coveragePercent}% coberto · faltam {be.remainingTicketsToBreakEven})
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="rounded-lg border border-border bg-card p-4">
+                <h2 className="mb-3 font-display text-base font-semibold">
+                  Orçamento Previsto × Realizado por Categoria (R$)
+                </h2>
+                <div className="h-56 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={overview360Query.data.budgetChart}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                      <XAxis dataKey="label" tick={{ fontSize: 10 }} />
+                      <YAxis tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Bar dataKey="plannedBrl" fill="#2563EB" name="Previsto (R$)" />
+                      <Bar dataKey="actualBrl" fill="#06B6D4" name="Realizado (R$)" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-border bg-card p-4">
+                <h2 className="mb-3 font-display text-base font-semibold">
+                  Fluxo de Caixa por Data (R$)
+                </h2>
+                <div className="h-56 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={overview360Query.data.cashflowChart}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                      <XAxis dataKey="date" tick={{ fontSize: 10 }} />
+                      <YAxis tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Bar dataKey="inflowBrl" fill="#16A34A" name="Entradas (R$)" />
+                      <Bar dataKey="outflowBrl" fill="#DC2626" name="Saídas (R$)" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
         {org && !data.some((item) => item.id === org) && (
           <p role="alert" className="mt-4">
             Organização indisponível para esta conta.

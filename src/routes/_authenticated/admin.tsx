@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { SiteShell } from "@/components/brand/site-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,10 +21,13 @@ import {
 } from "@/modules/plans/schemas";
 import {
   CRM_LEAD_STATUSES,
+  GATEWAY_ENVIRONMENTS,
+  GATEWAY_PROVIDERS,
   PRIVACY_REQUEST_STATUSES,
   createAdminSubscription,
   deleteAdminPlan,
   deleteAdminSubscription,
+  getAdminAnalyticsAndGateways,
   getAdminDashboardContext,
   listAdminAuditLogs,
   listAdminCrmLeads,
@@ -31,10 +35,12 @@ import {
   listAdminPlans,
   listAdminPrivacyRequests,
   listAdminSubscriptions,
+  toggleOrganizationActive,
   updateAdminCrmLeadStatus,
   updateAdminPrivacyRequest,
   updateAdminSubscriptionStatus,
   upsertAdminPlan,
+  upsertPaymentGatewayConfig,
 } from "@/lib/admin.functions";
 
 const adminContextOptions = () =>
@@ -71,6 +77,16 @@ function MasterAdminPage() {
   const createSubFn = useServerFn(createAdminSubscription);
   const updateSubStatusFn = useServerFn(updateAdminSubscriptionStatus);
   const deleteSubFn = useServerFn(deleteAdminSubscription);
+  const fetchAnalyticsGateways = useServerFn(getAdminAnalyticsAndGateways);
+  const upsertGatewayFn = useServerFn(upsertPaymentGatewayConfig);
+  const toggleOrgFn = useServerFn(toggleOrganizationActive);
+
+  const analyticsQuery = useQuery({
+    queryKey: ["admin-analytics-gateways"],
+    queryFn: () => fetchAnalyticsGateways(),
+    enabled: ctx.isPlatformAdmin,
+    retry: false,
+  });
 
   const leadsQuery = useQuery({
     queryKey: ["admin-crm-leads"],
@@ -186,6 +202,23 @@ function MasterAdminPage() {
     },
   });
 
+  const gatewayMutation = useMutation({
+    mutationFn: upsertGatewayFn,
+    onSuccess: async () => {
+      setFeedback("Configuração de gateway salva.");
+      await queryClient.invalidateQueries({ queryKey: ["admin-analytics-gateways"] });
+    },
+    onError: (err) => setFeedback(err instanceof Error ? err.message : "Erro ao salvar gateway."),
+  });
+
+  const toggleOrgMutation = useMutation({
+    mutationFn: toggleOrgFn,
+    onSuccess: async () => {
+      setFeedback("Status da organização atualizado.");
+      await queryClient.invalidateQueries({ queryKey: ["admin-organizations"] });
+    },
+  });
+
   if (!ctx.isPlatformAdmin) {
     return (
       <SiteShell>
@@ -269,6 +302,163 @@ function MasterAdminPage() {
             </p>
           )}
         </div>
+
+        {analyticsQuery.data && (
+          <section className="space-y-6">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border border-border bg-card p-4">
+                <div className="text-xs text-muted-foreground">Assinaturas ativas</div>
+                <div className="mt-1 font-mono text-2xl font-semibold">
+                  {analyticsQuery.data.analytics.activeSubscriptions}
+                </div>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <div className="text-xs text-muted-foreground">MRR estimado (planos fixos)</div>
+                <div className="mt-1 font-mono text-2xl font-semibold">
+                  {formatBrlFromCents(analyticsQuery.data.analytics.mrrCents)}
+                </div>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <div className="text-xs text-muted-foreground">GMV liquidado</div>
+                <div className="mt-1 font-mono text-2xl font-semibold">
+                  {formatBrlFromCents(analyticsQuery.data.analytics.totalGmvCents)}
+                </div>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <div className="text-xs text-muted-foreground">Receita EVORA (taxas)</div>
+                <div className="mt-1 font-mono text-2xl font-semibold">
+                  {formatBrlFromCents(analyticsQuery.data.analytics.totalEvoraFeeCents)}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="rounded-lg border border-border bg-card p-4">
+                <h2 className="mb-3 font-display text-base font-semibold">
+                  Assinantes por Plano (Real)
+                </h2>
+                <div className="h-52 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={analyticsQuery.data.analytics.subscriptionsByPlan}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                      <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Bar dataKey="count" fill="#06B6D4" name="Assinaturas" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-border bg-card p-4">
+                <h2 className="mb-3 font-display text-base font-semibold">
+                  Funil CRM & Eventos na Plataforma
+                </h2>
+                <div className="h-52 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={analyticsQuery.data.analytics.eventsByStatus}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                      <XAxis dataKey="status" tick={{ fontSize: 11 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Bar dataKey="count" fill="#2563EB" name="Eventos" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {ctx.permissions.canManageSettings && analyticsQuery.data && (
+          <section className="space-y-4 rounded-lg border border-border bg-card p-5">
+            <h2 className="font-display text-xl font-semibold">
+              Gateway de Pagamentos (`payment_gateway_configs`)
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Chaves privadas ficam exclusivamente nas variáveis de ambiente do servidor (nunca no
+              navegador). Aqui você define provedor ativo, ambiente, taxa padrão e split.
+            </p>
+            <div className="grid gap-4 md:grid-cols-3">
+              {analyticsQuery.data.gateways.map((gw) => (
+                <form
+                  key={gw.id}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const fd = new FormData(e.currentTarget);
+                    gatewayMutation.mutate({
+                      data: {
+                        provider: gw.provider as (typeof GATEWAY_PROVIDERS)[number],
+                        environment: String(
+                          fd.get("environment") ?? gw.environment,
+                        ) as (typeof GATEWAY_ENVIRONMENTS)[number],
+                        active: fd.get("active") === "on",
+                        defaultFeeBps: Number(fd.get("defaultFeeBps") ?? gw.default_fee_bps),
+                        splitEnabled: fd.get("splitEnabled") === "on",
+                        webhookEndpoint:
+                          String(fd.get("webhookEndpoint") ?? "").trim() || undefined,
+                      },
+                    });
+                  }}
+                  className="space-y-2 rounded border border-border p-3 text-xs"
+                >
+                  <div className="flex items-center justify-between font-medium">
+                    <span className="uppercase">{gw.provider}</span>
+                    <span
+                      className={
+                        gw.serverCredentialConfigured ? "text-emerald-400" : "text-amber-400"
+                      }
+                    >
+                      {gw.serverCredentialConfigured
+                        ? "Credencial configurada"
+                        : "Pendente de credencial"}
+                    </span>
+                  </div>
+                  <select
+                    name="environment"
+                    defaultValue={gw.environment}
+                    className="h-8 w-full rounded border border-input bg-background px-2"
+                  >
+                    {GATEWAY_ENVIRONMENTS.map((env) => (
+                      <option key={env} value={env}>
+                        {env}
+                      </option>
+                    ))}
+                  </select>
+                  <Input
+                    name="defaultFeeBps"
+                    type="number"
+                    defaultValue={gw.default_fee_bps}
+                    placeholder="Taxa (bps)"
+                    className="h-8 text-xs"
+                  />
+                  <Input
+                    name="webhookEndpoint"
+                    defaultValue={gw.webhook_endpoint ?? ""}
+                    placeholder="URL de webhook (opcional)"
+                    className="h-8 text-xs"
+                  />
+                  <div className="flex gap-3">
+                    <label className="flex items-center gap-1">
+                      <input type="checkbox" name="active" defaultChecked={gw.active} /> Ativo
+                    </label>
+                    <label className="flex items-center gap-1">
+                      <input
+                        type="checkbox"
+                        name="splitEnabled"
+                        defaultChecked={gw.split_enabled}
+                      />{" "}
+                      Split
+                    </label>
+                  </div>
+                  <Button type="submit" size="sm" variant="outline" className="w-full">
+                    Salvar {gw.provider}
+                  </Button>
+                </form>
+              ))}
+            </div>
+          </section>
+        )}
 
         {ctx.permissions.canManageCommercial && (
           <section className="grid gap-8 lg:grid-cols-2">
@@ -632,9 +822,27 @@ function MasterAdminPage() {
             ) : (
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {orgsQuery.data?.map((org) => (
-                  <li key={org.id} className="rounded-lg border border-border bg-card p-4 text-sm">
-                    <div className="font-medium">{org.name}</div>
-                    <div className="mt-1 font-mono text-xs text-muted-foreground">{org.id}</div>
+                  <li
+                    key={org.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card p-4 text-sm"
+                  >
+                    <div>
+                      <div className="font-medium">
+                        {org.name} · {org.active ? "Ativa" : "Suspensa"}
+                      </div>
+                      <div className="mt-1 font-mono text-xs text-muted-foreground">{org.id}</div>
+                    </div>
+                    {ctx.permissions.canManageOrganizations && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          toggleOrgMutation.mutate({ data: { id: org.id, active: !org.active } })
+                        }
+                      >
+                        {org.active ? "Suspender" : "Reativar"}
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>

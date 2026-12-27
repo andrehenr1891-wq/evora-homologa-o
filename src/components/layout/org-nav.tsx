@@ -1,0 +1,58 @@
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+
+export function OrgNav({
+  organizationId,
+  organizationName,
+  planName,
+  active,
+}: {
+  organizationId?: string | undefined;
+  organizationName?: string | undefined;
+  planName?: string | undefined;
+  active: "organizacoes" | "eventos" | "financeiro" | "parceiros" | "tickets" | "market";
+}) {
+  const search = organizationId ? { org: organizationId } : {};
+
+  const items: Array<{
+    key: typeof active;
+    to: "/organizacoes" | "/eventos" | "/financeiro" | "/parceiros" | "/tickets" | "/market";
+    label: string;
+  }> = [
+    { key: "organizacoes", to: "/organizacoes", label: "Visão 360° & Org" },
+    { key: "eventos", to: "/eventos", label: "Eventos" },
+    { key: "financeiro", to: "/financeiro", label: "Orçamento & Financeiro" },
+    { key: "parceiros", to: "/parceiros", label: "Fornecedores & Patrocínio" },
+    { key: "tickets", to: "/tickets", label: "Tickets & Check-in" },
+    { key: "market", to: "/market", label: "EVORA Market" },
+  ];
+
+  return (
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {items.map((item) => (
+          <Button
+            key={item.key}
+            asChild
+            size="sm"
+            variant={active === item.key ? "default" : "outline"}
+          >
+            <Link to={item.to} search={search}>
+              {item.label}
+            </Link>
+          </Button>
+        ))}
+      </div>
+      <div className="flex items-center gap-2 text-xs">
+        {organizationName && (
+          <span className="font-medium text-foreground">{organizationName}</span>
+        )}
+        {planName && (
+          <span className="rounded-full border border-primary/40 bg-primary/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-primary">
+            Plano: {planName}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}

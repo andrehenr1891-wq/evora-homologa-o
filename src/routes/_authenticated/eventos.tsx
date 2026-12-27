@@ -10,6 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
 import { SiteShell } from "@/components/brand/site-shell";
+import { OrgNav } from "@/components/layout/org-nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -356,6 +357,12 @@ function EventsWorkspacePage() {
             </Link>
           </Button>
         </div>
+
+        <OrgNav
+          organizationId={selectedOrg?.id}
+          organizationName={selectedOrg?.name}
+          active="eventos"
+        />
 
         {!selectedOrg ? (
           <p className="text-muted-foreground">

@@ -10,6 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
 import { SiteShell } from "@/components/brand/site-shell";
+import { OrgNav } from "@/components/layout/org-nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatBrlFromCents } from "@/modules/finance/schemas";
@@ -181,6 +182,12 @@ function MarketPage() {
             </Link>
           </Button>
         </div>
+
+        <OrgNav
+          organizationId={selectedOrg?.id}
+          organizationName={selectedOrg?.name}
+          active="market"
+        />
 
         {feedback && (
           <p role="status" className="text-sm font-medium">

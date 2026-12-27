@@ -3,11 +3,25 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
+import { aggregatePlatformAnalytics } from "@/modules/analytics/metrics";
 import {
   SUBSCRIPTION_STATUSES,
   createSubscriptionSchema,
   upsertPlanSchema,
 } from "@/modules/plans/schemas";
+
+export const GATEWAY_PROVIDERS = ["asaas", "mercadopago", "stripe"] as const;
+export const GATEWAY_ENVIRONMENTS = ["sandbox", "production"] as const;
+
+const upsertGatewaySchema = z.object({
+  provider: z.enum(GATEWAY_PROVIDERS),
+  environment: z.enum(GATEWAY_ENVIRONMENTS),
+  active: z.boolean(),
+  defaultFeeBps: z.number().int().min(0).max(3000),
+  splitEnabled: z.boolean(),
+  webhookEndpoint: z.string().trim().max(500).optional(),
+  notes: z.string().trim().max(500).optional(),
+});
 
 export const CRM_LEAD_STATUSES = [
   "new",
@@ -57,7 +71,11 @@ export const getAdminDashboardContext = createServerFn({ method: "GET" })
           canManagePrivacy: false,
           canViewAudit: false,
           canViewOrganizations: false,
+          canManageOrganizations: false,
           canManageCommercial: false,
+          canManageSettings: false,
+          canViewUsers: false,
+          canViewDashboard: false,
         },
       };
     }
@@ -68,14 +86,22 @@ export const getAdminDashboardContext = createServerFn({ method: "GET" })
       canManagePrivacy,
       canViewAudit,
       canViewOrganizations,
+      canManageOrganizations,
       canManageCommercial,
+      canManageSettings,
+      canViewUsers,
+      canViewDashboard,
     ] = await Promise.all([
       checkPlatformPermission(context.supabase, "crm.leads.view"),
       checkPlatformPermission(context.supabase, "crm.leads.manage"),
       checkPlatformPermission(context.supabase, "platform.privacy.manage"),
       checkPlatformPermission(context.supabase, "platform.audit.view"),
       checkPlatformPermission(context.supabase, "platform.organizations.view"),
+      checkPlatformPermission(context.supabase, "platform.organizations.manage"),
       checkPlatformPermission(context.supabase, "platform.commercial.manage"),
+      checkPlatformPermission(context.supabase, "platform.settings.manage"),
+      checkPlatformPermission(context.supabase, "platform.users.view"),
+      checkPlatformPermission(context.supabase, "platform.dashboard.view"),
     ]);
 
     return {
@@ -86,7 +112,11 @@ export const getAdminDashboardContext = createServerFn({ method: "GET" })
         canManagePrivacy,
         canViewAudit,
         canViewOrganizations,
+        canManageOrganizations,
         canManageCommercial,
+        canManageSettings,
+        canViewUsers,
+        canViewDashboard,
       },
     };
   });
@@ -150,11 +180,87 @@ export const listAdminOrganizations = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("organizations")
-      .select("id, name, created_at")
+      .select("id, name, active, created_at")
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) throw new Error("Não foi possível carregar as organizações.");
     return data ?? [];
+  });
+
+export const toggleOrganizationActive = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(z.object({ id: z.string().uuid(), active: z.boolean() }))
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase
+      .from("organizations")
+      .update({ active: data.active })
+      .eq("id", data.id);
+    if (error) throw new Error("Não foi possível alterar o status da organização.");
+    return { ok: true };
+  });
+
+export const getAdminAnalyticsAndGateways = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const [subsRes, leadsRes, eventsRes, txRes, gatewaysRes, usersRes] = await Promise.all([
+      context.supabase
+        .from("subscriptions")
+        .select("status, plans(name, price_cents, billing_interval)"),
+      context.supabase.from("crm_leads").select("status"),
+      context.supabase.from("events").select("status"),
+      context.supabase
+        .from("financial_transactions")
+        .select("revenue_bucket, amount_cents, status"),
+      context.supabase.from("payment_gateway_configs").select("*").order("provider"),
+      context.supabase
+        .from("profiles")
+        .select("id, display_name, company_name, phone, terms_accepted_at, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100),
+    ]);
+
+    const analytics = aggregatePlatformAnalytics({
+      subscriptions: subsRes.data ?? [],
+      leads: leadsRes.data ?? [],
+      events: eventsRes.data ?? [],
+      transactions: txRes.data ?? [],
+    });
+
+    const credentialStatus: Record<string, boolean> = {
+      asaas: Boolean(process.env["ASAAS_API_KEY"]),
+      mercadopago: Boolean(process.env["MERCADOPAGO_ACCESS_TOKEN"]),
+      stripe: Boolean(process.env["STRIPE_SECRET_KEY"]),
+    };
+
+    return {
+      analytics,
+      gateways: (gatewaysRes.data ?? []).map((g) => ({
+        ...g,
+        serverCredentialConfigured: Boolean(credentialStatus[g.provider]),
+      })),
+      users: usersRes.data ?? [],
+    };
+  });
+
+export const upsertPaymentGatewayConfig = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(upsertGatewaySchema)
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.from("payment_gateway_configs").upsert(
+      {
+        provider: data.provider,
+        environment: data.environment,
+        active: data.active,
+        default_fee_bps: data.defaultFeeBps,
+        split_enabled: data.splitEnabled,
+        webhook_endpoint: data.webhookEndpoint ?? null,
+        notes: data.notes ?? null,
+        updated_by: context.userId,
+      },
+      { onConflict: "provider,environment" },
+    );
+    if (error) throw new Error("Não foi possível salvar a configuração do gateway.");
+    return { ok: true };
   });
 
 export const listAdminAuditLogs = createServerFn({ method: "GET" })
