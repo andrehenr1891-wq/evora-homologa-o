@@ -1,6 +1,6 @@
 # Migration 0 — Fundação e Segurança (SQL Proposto — NÃO Aplicado)
 
-> **Status:** Proposta revisada e endurecida (Fase 1.1) para aplicação via Lovable no banco de **homologação** (`tjzdryjssynpxtxnsdcw`). Não executar manualmente.
+> **Status:** Proposta revisada e endurecida (Fase 1.2.1) para aplicação via Lovable no banco de **homologação** (`tjzdryjssynpxtxnsdcw`). Não executar manualmente.
 
 ---
 
@@ -13,7 +13,7 @@ Corrigir os achados estruturais **S1, S2, S3, S4, S5, P3 e P6** na fundação do
 5. Endurecer `public.audit_logs` contra mutações de `anon`/`authenticated` via `REVOKE` + RLS + trigger `trg_audit_logs_immutable` compatível com PostgREST antigo e novo (S4).
 
 ## 2. Pré-requisitos
-- Projeto confirmado: `tjzdryjssynpxtxnsdcw` (PostgreSQL 17.2).
+- Projeto confirmado: `tjzdryjssynpxtxnsdcw` (PostgreSQL 17.12).
 - Zero registros órfãos em `public.organization_members.user_id`.
 
 ## 3. Dependências
@@ -151,14 +151,16 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
 
 -- ----------------------------------------------------------------------------
 -- 4.5 Proteção defensiva de audit_logs contra mutação pelo cliente (S4)
--- Limitação documentada: postgres (dono) e service_role mantêm capacidade de
--- manutenção legal/LGPD; clientes PostgREST (anon/authenticated) são bloqueados
--- por REVOKE + RLS + trigger.
+-- SECURITY INVOKER garante que current_user reflita o role real do executor,
+-- impedindo bypass por elevação SECURITY DEFINER ou forja de GUC request.jwt.*.
+-- Limitação documentada: postgres, supabase_admin e service_role mantêm
+-- capacidade de manutenção legal/LGPD; o trigger não impede alteração por
+-- superusuários/donos de tabela.
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.prevent_audit_log_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
@@ -167,11 +169,17 @@ BEGIN
   v_jwt_role := COALESCE(
     NULLIF(current_setting('request.jwt.claim.role', true), ''),
     NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
-    current_user
+    ''
   );
 
-  IF v_jwt_role IN ('anon', 'authenticated') THEN
-    RAISE EXCEPTION 'audit_logs_immutable: registros de auditoria não podem ser alterados ou excluídos pelo cliente.';
+  -- 1) Bloqueia qualquer role de execução não administrativo (inclusive SET ROLE sem JWT)
+  IF current_user NOT IN ('postgres', 'supabase_admin', 'service_role') THEN
+    RAISE EXCEPTION 'audit_logs_immutable: role % não tem permissão para alterar ou excluir audit_logs.', current_user;
+  END IF;
+
+  -- 2) Se houver contexto JWT PostgREST, exige explicitamente service_role
+  IF v_jwt_role <> '' AND v_jwt_role <> 'service_role' THEN
+    RAISE EXCEPTION 'audit_logs_immutable: contexto JWT % não pode alterar ou excluir audit_logs.', v_jwt_role;
   END IF;
 
   IF TG_OP = 'DELETE' THEN
@@ -201,7 +209,7 @@ CREATE TRIGGER trg_audit_logs_immutable
 
 ## 7. Funções
 - `public.create_signup_profile()` (`SECURITY DEFINER`, `SET search_path = public`).
-- `public.prevent_audit_log_mutation()` (`SECURITY DEFINER`, `SET search_path = public`).
+- `public.prevent_audit_log_mutation()` (`SECURITY INVOKER`, `SET search_path = public`).
 
 ## 8. Triggers
 - `on_auth_user_created` (`AFTER INSERT ON auth.users`).

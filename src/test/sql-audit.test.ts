@@ -103,4 +103,16 @@ describe("Static SQL audit and TypeScript RBAC parity", () => {
       expect(migrationBSql, `Permission ${perm} missing in Migration B`).toContain(`('${perm}',`);
     }
   });
+
+  it("uses SECURITY INVOKER and dual current_user/JWT checks in prevent_audit_log_mutation", () => {
+    const migration0Sql = extractSql(readDoc("docs/sql-proposto/migration-00-fundacao.md"));
+    expect(migration0Sql).toContain("prevent_audit_log_mutation()");
+    expect(migration0Sql).toContain("SECURITY INVOKER");
+    expect(migration0Sql).toContain(
+      "current_user NOT IN ('postgres', 'supabase_admin', 'service_role')",
+    );
+    expect(migration0Sql).toContain("v_jwt_role <> 'service_role'");
+    expect(migration0Sql).toContain("ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public");
+    expect(migration0Sql).not.toContain("ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin");
+  });
 });

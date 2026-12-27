@@ -17,7 +17,7 @@ Projeto destino: **Homologação (`tjzdryjssynpxtxnsdcw`)**
 - **Integridade referencial:** `organization_members_user_id_fkey` com `ON DELETE RESTRICT` protege histórico e owners.
 - **Trigger de perfil:** `on_auth_user_created` (`AFTER INSERT ON auth.users`) chama `create_signup_profile()` (`SECURITY DEFINER`, `SET search_path = public`), sanitiza `display_name`, usa `ON CONFLICT (id) DO NOTHING`.
 - **Privilégios:** `REVOKE ALL` de `PUBLIC`/`anon`/`authenticated` + grants mínimos + `ALTER DEFAULT PRIVILEGES FOR ROLE postgres`.
-- **Auditoria:** `trg_audit_logs_immutable` cobre `request.jwt.claim.role` e `request.jwt.claims`.
+- **Auditoria:** `trg_audit_logs_immutable` usa `SECURITY INVOKER` + validação dupla de `current_user` e `request.jwt.claim.role`/`request.jwt.claims` (Fase 1.2.1).
 - **Transação:** Todos os comandos são compatíveis com execução transacional única (sem `CONCURRENTLY`).
 
 ## 3. Instrução para Execução Controlada (Após Autorização)

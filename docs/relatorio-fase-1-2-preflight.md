@@ -20,7 +20,7 @@ Commit base: `b031a7b`
 
 ## 2. Verificações NÃO Executadas (Dependem de Acesso Lovable Cloud)
 
-Como este workspace não possui credenciais administrativas (`SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL` ou MCP Lovable conectado), as consultas read-only ao PostgreSQL 17.2 de `tjzdryjssynpxtxnsdcw` **não puderam ser executadas** a partir daqui.
+Como este workspace não possui credenciais administrativas (`SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL` ou MCP Lovable conectado), as consultas read-only ao PostgreSQL 17.12 (confirmado no preflight de 27/12/2026) de `tjzdryjssynpxtxnsdcw` **não puderam ser executadas** a partir daqui.
 
 **Consultas read-only recomendadas para o operador executar no painel SQL do Lovable Cloud (`tjzdryjssynpxtxnsdcw`) antes da Migration 0:**
 
