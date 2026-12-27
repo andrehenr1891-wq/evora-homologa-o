@@ -16,6 +16,7 @@ export function OrgNav({
     | "financeiro"
     | "parceiros"
     | "tickets"
+    | "checkin"
     | "market"
     | "producao"
     | "esportes"
@@ -32,6 +33,7 @@ export function OrgNav({
       | "/financeiro"
       | "/parceiros"
       | "/tickets"
+      | "/checkin"
       | "/market"
       | "/producao"
       | "/esportes"
@@ -43,7 +45,8 @@ export function OrgNav({
     { key: "eventos", to: "/eventos", label: "Eventos" },
     { key: "financeiro", to: "/financeiro", label: "Orçamento & Financeiro" },
     { key: "parceiros", to: "/parceiros", label: "Fornecedores & Patrocínio" },
-    { key: "tickets", to: "/tickets", label: "Tickets & Check-in" },
+    { key: "tickets", to: "/tickets", label: "Tickets" },
+    { key: "checkin", to: "/checkin", label: "Check-in Campo" },
     { key: "market", to: "/market", label: "EVORA Market" },
     { key: "producao", to: "/producao", label: "EVORA Production" },
     { key: "esportes", to: "/esportes", label: "Esportes & Fotos" },

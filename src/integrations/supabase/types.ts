@@ -444,6 +444,131 @@ export type Database = {
           },
         ]
       }
+      checkin_devices: {
+        Row: {
+          active: boolean
+          created_at: string
+          device_label: string
+          event_id: string
+          id: string
+          last_synced_at: string | null
+          operator_id: string
+          organization_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          device_label: string
+          event_id: string
+          id?: string
+          last_synced_at?: string | null
+          operator_id: string
+          organization_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          device_label?: string
+          event_id?: string
+          id?: string
+          last_synced_at?: string | null
+          operator_id?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkin_devices_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkin_devices_operator_id_fkey"
+            columns: ["operator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkin_devices_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checkin_sync_logs: {
+        Row: {
+          accepted_count: number
+          device_id: string | null
+          duplicate_count: number
+          event_id: string
+          id: string
+          invalid_count: number
+          operator_id: string
+          organization_id: string
+          synced_at: string
+          total_submitted: number
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_count?: number
+          device_id?: string | null
+          duplicate_count?: number
+          event_id: string
+          id?: string
+          invalid_count?: number
+          operator_id: string
+          organization_id: string
+          synced_at?: string
+          total_submitted?: number
+        }
+        Update: {
+          accepted_count?: number
+          device_id?: string | null
+          duplicate_count?: number
+          event_id?: string
+          id?: string
+          invalid_count?: number
+          operator_id?: string
+          organization_id?: string
+          synced_at?: string
+          total_submitted?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkin_sync_logs_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "checkin_devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkin_sync_logs_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkin_sync_logs_operator_id_fkey"
+            columns: ["operator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkin_sync_logs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkins: {
         Row: {
           checked_in_at: string
@@ -3302,6 +3427,17 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      get_event_checkin_roster: {
+        Args: { p_event_id: string; p_organization_id: string }
+        Returns: {
+          checked_in_at: string
+          participant_name: string
+          qr_token_hash_hex: string
+          status: string
+          ticket_id: string
+          ticket_type_name: string
+        }[]
+      }
       has_org_permission: {
         Args: { org: string; perm_code: string }
         Returns: boolean
@@ -3350,6 +3486,15 @@ export type Database = {
       sync_legacy_user_role: {
         Args: { p_org_id: string; p_user_id: string }
         Returns: undefined
+      }
+      sync_offline_checkins: {
+        Args: {
+          p_device_label: string
+          p_entries: Json
+          p_event_id: string
+          p_organization_id: string
+        }
+        Returns: Json
       }
     }
     Enums: {
