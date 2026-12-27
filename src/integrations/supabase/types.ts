@@ -1064,6 +1064,266 @@ export type Database = {
           },
         ]
       }
+      marketplace_categories: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          slug: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          slug?: string
+        }
+        Relationships: []
+      }
+      marketplace_listings: {
+        Row: {
+          base_price_cents: number | null
+          category_id: string | null
+          commission_rate_bps: number
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          organization_id: string
+          pricing_mode: string
+          published: boolean
+          service_region: string | null
+          supplier_id: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          base_price_cents?: number | null
+          category_id?: string | null
+          commission_rate_bps?: number
+          created_at?: string
+          created_by: string
+          description: string
+          id?: string
+          organization_id: string
+          pricing_mode?: string
+          published?: boolean
+          service_region?: string | null
+          supplier_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          base_price_cents?: number | null
+          category_id?: string | null
+          commission_rate_bps?: number
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          organization_id?: string
+          pricing_mode?: string
+          published?: boolean
+          service_region?: string | null
+          supplier_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_listings_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_listings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_listings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_listings_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_orders: {
+        Row: {
+          buyer_organization_id: string
+          commission_amount_cents: number
+          commission_rate_bps: number
+          created_at: string
+          created_by: string
+          event_id: string | null
+          id: string
+          listing_id: string
+          proposed_amount_cents: number | null
+          request_notes: string
+          seller_organization_id: string
+          status: string
+          terms_accepted: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_organization_id: string
+          commission_amount_cents?: number
+          commission_rate_bps?: number
+          created_at?: string
+          created_by: string
+          event_id?: string | null
+          id?: string
+          listing_id: string
+          proposed_amount_cents?: number | null
+          request_notes: string
+          seller_organization_id: string
+          status?: string
+          terms_accepted?: boolean
+          updated_at?: string
+        }
+        Update: {
+          buyer_organization_id?: string
+          commission_amount_cents?: number
+          commission_rate_bps?: number
+          created_at?: string
+          created_by?: string
+          event_id?: string | null
+          id?: string
+          listing_id?: string
+          proposed_amount_cents?: number | null
+          request_notes?: string
+          seller_organization_id?: string
+          status?: string
+          terms_accepted?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_orders_buyer_organization_id_fkey"
+            columns: ["buyer_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_orders_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_orders_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_orders_seller_organization_id_fkey"
+            columns: ["seller_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_reviews: {
+        Row: {
+          buyer_organization_id: string
+          comment: string | null
+          created_at: string
+          created_by: string
+          id: string
+          listing_id: string
+          order_id: string
+          rating: number
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_organization_id: string
+          comment?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          listing_id: string
+          order_id: string
+          rating: number
+        }
+        Update: {
+          buyer_organization_id?: string
+          comment?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          listing_id?: string
+          order_id?: string
+          rating?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_reviews_buyer_organization_id_fkey"
+            columns: ["buyer_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_reviews_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_reviews_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "marketplace_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_roles: {
         Row: {
           created_at: string

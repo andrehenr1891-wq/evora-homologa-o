@@ -277,6 +277,11 @@ function Organizations() {
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm">
+            <Link to="/market" search={selected ? { org: selected.id } : {}}>
+              EVORA Market
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
             <Link to="/admin">Master Admin</Link>
           </Button>
         </div>
