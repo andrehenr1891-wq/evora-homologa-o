@@ -26,6 +26,7 @@ import {
   listEventCategories,
   listOrganizationEvents,
   registerEventDocument,
+  updateEventHighlight,
   updateEventStatus,
   updateEventTaskStatus,
 } from "@/lib/events.functions";
@@ -91,6 +92,7 @@ function EventsWorkspacePage() {
   const fetchEventDetails = useServerFn(getEventDetails);
   const createEventFn = useServerFn(createEvent);
   const updateStatusFn = useServerFn(updateEventStatus);
+  const updateHighlightFn = useServerFn(updateEventHighlight);
   const addLocationFn = useServerFn(addEventLocation);
   const addScheduleFn = useServerFn(addEventSchedule);
   const createTaskFn = useServerFn(createEventTask);
@@ -154,6 +156,16 @@ function EventsWorkspacePage() {
       await invalidateEvents();
     },
     onError: (err) => setFeedback(err instanceof Error ? err.message : "Erro ao atualizar status."),
+  });
+
+  const highlightMutation = useMutation({
+    mutationFn: updateHighlightFn,
+    onSuccess: async () => {
+      setFeedback("Banner e destaque na Home atualizados.");
+      await invalidateEvents();
+    },
+    onError: (err) =>
+      setFeedback(err instanceof Error ? err.message : "Erro ao atualizar destaque."),
   });
 
   const locationMutation = useMutation({
@@ -548,6 +560,82 @@ function EventsWorkspacePage() {
                         <p className="mt-3 text-sm text-muted-foreground">
                           {detailsQuery.data.event.description}
                         </p>
+                      )}
+                      {detailsQuery.data.canUpdate && (
+                        <form
+                          key={detailsQuery.data.event.id}
+                          className="mt-4 grid gap-3 rounded-lg border border-border bg-background/60 p-4 sm:grid-cols-4"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const fd = new FormData(e.currentTarget);
+                            highlightMutation.mutate({
+                              data: {
+                                organizationId: selectedOrg.id,
+                                eventId: detailsQuery.data!.event.id,
+                                bannerUrl: String(fd.get("bannerUrl") ?? "").trim() || null,
+                                featured: fd.get("featured") === "on",
+                                featuredOrder: Number(fd.get("featuredOrder") ?? 0) || 0,
+                                featuredTagline:
+                                  String(fd.get("featuredTagline") ?? "").trim() || null,
+                              },
+                            });
+                          }}
+                        >
+                          <div className="sm:col-span-2">
+                            <Label htmlFor="ev-banner-url">
+                              URL do Banner (Home &amp; Vitrine)
+                            </Label>
+                            <Input
+                              id="ev-banner-url"
+                              name="bannerUrl"
+                              type="url"
+                              defaultValue={detailsQuery.data.event.banner_url ?? ""}
+                              placeholder="https://..."
+                              className="mt-1"
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="ev-featured-tagline">Chamada do Destaque</Label>
+                            <Input
+                              id="ev-featured-tagline"
+                              name="featuredTagline"
+                              defaultValue={detailsQuery.data.event.featured_tagline ?? ""}
+                              placeholder="1º lote disponível"
+                              className="mt-1"
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="ev-featured-order">Ordem</Label>
+                            <Input
+                              id="ev-featured-order"
+                              name="featuredOrder"
+                              type="number"
+                              min={0}
+                              defaultValue={detailsQuery.data.event.featured_order ?? 0}
+                              className="mt-1"
+                            />
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-4">
+                            <label className="flex items-center gap-2 text-xs text-foreground">
+                              <input
+                                type="checkbox"
+                                name="featured"
+                                defaultChecked={Boolean(detailsQuery.data.event.featured)}
+                                className="h-4 w-4 rounded border-input"
+                              />
+                              Exibir nos Banners em Destaque da página principal (quando publicado e
+                              público)
+                            </label>
+                            <Button
+                              type="submit"
+                              size="sm"
+                              variant="outline"
+                              disabled={highlightMutation.isPending}
+                            >
+                              {highlightMutation.isPending ? "Salvando..." : "Salvar Destaque"}
+                            </Button>
+                          </div>
+                        </form>
                       )}
                     </div>
 
