@@ -18,7 +18,8 @@ export function OrgNav({
     | "tickets"
     | "market"
     | "producao"
-    | "esportes";
+    | "esportes"
+    | "ia";
 }) {
   const search = organizationId ? { org: organizationId } : {};
 
@@ -32,7 +33,8 @@ export function OrgNav({
       | "/tickets"
       | "/market"
       | "/producao"
-      | "/esportes";
+      | "/esportes"
+      | "/ia";
     label: string;
   }> = [
     { key: "organizacoes", to: "/organizacoes", label: "Visão 360° & Org" },
@@ -43,6 +45,7 @@ export function OrgNav({
     { key: "market", to: "/market", label: "EVORA Market" },
     { key: "producao", to: "/producao", label: "EVORA Production" },
     { key: "esportes", to: "/esportes", label: "Esportes & Fotos" },
+    { key: "ia", to: "/ia", label: "IA & Automações" },
   ];
 
   return (

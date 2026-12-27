@@ -39,6 +39,103 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_provider_configs: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          model_name: string
+          monthly_token_limit: number
+          provider: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          model_name: string
+          monthly_token_limit?: number
+          provider: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          model_name?: string
+          monthly_token_limit?: number
+          provider?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_provider_configs_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_usage_logs: {
+        Row: {
+          action_type: string
+          approved_by_human: boolean
+          consent_confirmed: boolean
+          created_at: string
+          id: string
+          organization_id: string
+          provider: string
+          status: string
+          tokens_used: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_type: string
+          approved_by_human?: boolean
+          consent_confirmed?: boolean
+          created_at?: string
+          id?: string
+          organization_id: string
+          provider: string
+          status: string
+          tokens_used?: number
+          user_id: string
+        }
+        Update: {
+          action_type?: string
+          approved_by_human?: boolean
+          consent_confirmed?: boolean
+          created_at?: string
+          id?: string
+          organization_id?: string
+          provider?: string
+          status?: string
+          tokens_used?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_logs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_usage_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -74,6 +171,71 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "audit_logs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_rules: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string
+          event_id: string | null
+          id: string
+          last_triggered_at: string | null
+          name: string
+          organization_id: string
+          threshold_value: number
+          trigger_type: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by: string
+          event_id?: string | null
+          id?: string
+          last_triggered_at?: string | null
+          name: string
+          organization_id: string
+          threshold_value?: number
+          trigger_type: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string
+          event_id?: string | null
+          id?: string
+          last_triggered_at?: string | null
+          name?: string
+          organization_id?: string
+          threshold_value?: number
+          trigger_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_rules_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_rules_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_rules_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
