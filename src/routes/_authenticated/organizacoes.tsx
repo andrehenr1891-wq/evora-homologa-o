@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   queryOptions,
   useQuery,
@@ -255,6 +255,16 @@ function Organizations() {
           Conectado ao projeto Supabase EVORA Homologação. Alterações de organização, convites e
           solicitações LGPD são persistidas com RLS e funções transacionais.
         </aside>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button asChild size="sm">
+            <Link to="/eventos" search={selected ? { org: selected.id } : {}}>
+              Gerenciar eventos
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/admin">Master Admin</Link>
+          </Button>
+        </div>
         {org && !data.some((item) => item.id === org) && (
           <p role="alert" className="mt-4">
             Organização indisponível para esta conta.
