@@ -14,6 +14,7 @@ import { OrgNav } from "@/components/layout/org-nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { supabase } from "@/integrations/supabase/client";
 import {
   addEventLocation,
@@ -80,6 +81,14 @@ function EventsWorkspacePage() {
 
   const [feedback, setFeedback] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState("");
+  const [createDescriptionHtml, setCreateDescriptionHtml] = useState("");
+  const [createBannerUrl, setCreateBannerUrl] = useState("");
+  const [createVisibility, setCreateVisibility] = useState<"public" | "unlisted" | "private">(
+    "public",
+  );
+  const [createPublishNow, setCreatePublishNow] = useState(true);
+  const [createFeatured, setCreateFeatured] = useState(true);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
   const [docCategory, setDocCategory] = useState<(typeof DOCUMENT_CATEGORIES)[number]>("other");
   const [uploadingDoc, setUploadingDoc] = useState(false);
 
@@ -133,11 +142,28 @@ function EventsWorkspacePage() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["org-dashboard", selectedOrg?.id] }),
       queryClient.invalidateQueries({ queryKey: ["org-events", selectedOrg?.id] }),
+      queryClient.invalidateQueries({ queryKey: ["public-events-directory"] }),
+      queryClient.invalidateQueries({ queryKey: ["home-featured-events"] }),
       queryClient.invalidateQueries({
         queryKey: ["event-details", selectedOrg?.id, selectedEventId],
       }),
     ]);
   };
+
+  async function uploadEventMediaFile(file: File): Promise<string | null> {
+    if (!selectedOrg) return null;
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const objectPath = `${selectedOrg.id}/${Date.now()}-${safeName}`;
+    const { error } = await supabase.storage.from("event-media").upload(objectPath, file, {
+      upsert: false,
+    });
+    if (error) {
+      setFeedback(`Erro ao enviar imagem: ${error.message}`);
+      return null;
+    }
+    const { data } = supabase.storage.from("event-media").getPublicUrl(objectPath);
+    return data.publicUrl;
+  }
 
   const createMutation = useMutation({
     mutationFn: createEventFn,
@@ -211,28 +237,43 @@ function EventsWorkspacePage() {
     const fd = new FormData(form);
     const title = String(fd.get("title") ?? "").trim();
     const rawSlug = String(fd.get("slug") ?? "").trim() || slugifyEventTitle(title);
-    const rawDesc = String(fd.get("description") ?? "").trim();
+    const rawDesc = createDescriptionHtml.trim();
     const rawStart = String(fd.get("startsAt") ?? "").trim();
     const rawEnd = String(fd.get("endsAt") ?? "").trim();
     const rawCapacity = String(fd.get("capacity") ?? "").trim();
+    const rawTagline = String(fd.get("featuredTagline") ?? "").trim();
 
     const candidate: Record<string, unknown> = {
       organizationId: selectedOrg.id,
       title,
       slug: rawSlug,
+      visibility: createVisibility,
+      publishNow: createPublishNow,
+      featured: createFeatured,
     };
     if (selectedCategoryId) candidate["categoryId"] = selectedCategoryId;
     if (rawDesc) candidate["description"] = rawDesc;
     if (rawStart) candidate["startsAt"] = new Date(rawStart).toISOString();
     if (rawEnd) candidate["endsAt"] = new Date(rawEnd).toISOString();
     if (rawCapacity) candidate["capacity"] = Number(rawCapacity);
+    if (createBannerUrl.trim()) candidate["bannerUrl"] = createBannerUrl.trim();
+    if (rawTagline) candidate["featuredTagline"] = rawTagline;
 
     const parsed = createEventSchema.safeParse(candidate);
     if (!parsed.success) {
       setFeedback(parsed.error.issues[0]?.message ?? "Dados do evento inválidos.");
       return;
     }
-    createMutation.mutate({ data: parsed.data }, { onSuccess: () => form.reset() });
+    createMutation.mutate(
+      { data: parsed.data },
+      {
+        onSuccess: () => {
+          form.reset();
+          setCreateDescriptionHtml("");
+          setCreateBannerUrl("");
+        },
+      },
+    );
   }
 
   function handleAddLocation(e: FormEvent<HTMLFormElement>) {
@@ -495,13 +536,89 @@ function EventsWorkspacePage() {
                     <Input id="ev-cap" name="capacity" type="number" min={1} />
                   </div>
                   <div>
-                    <Label htmlFor="ev-desc">Descrição</Label>
-                    <textarea
-                      id="ev-desc"
-                      name="description"
-                      rows={3}
-                      className="mt-1 flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    <Label htmlFor="ev-banner-file">Imagem de Capa / Banner</Label>
+                    <div className="mt-1 space-y-2">
+                      <Input
+                        id="ev-banner-file"
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingBanner}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setUploadingBanner(true);
+                          const url = await uploadEventMediaFile(file);
+                          if (url) setCreateBannerUrl(url);
+                          setUploadingBanner(false);
+                        }}
+                      />
+                      <Input
+                        value={createBannerUrl}
+                        onChange={(e) => setCreateBannerUrl(e.target.value)}
+                        placeholder="Ou cole a URL da imagem (https://...)"
+                        type="url"
+                      />
+                      {createBannerUrl && (
+                        <img
+                          src={createBannerUrl}
+                          alt="Prévia do banner"
+                          className="h-24 w-full rounded-md border border-border object-cover"
+                        />
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="ev-tagline-new">Chamada do Destaque (opcional)</Label>
+                    <Input
+                      id="ev-tagline-new"
+                      name="featuredTagline"
+                      placeholder="Ex: 1º lote com desconto especial!"
                     />
+                  </div>
+                  <div>
+                    <Label htmlFor="ev-visibility">Visibilidade</Label>
+                    <select
+                      id="ev-visibility"
+                      value={createVisibility}
+                      onChange={(e) =>
+                        setCreateVisibility(e.target.value as "public" | "unlisted" | "private")
+                      }
+                      className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    >
+                      <option value="public">Público (exibir em EVORATICKETS e /e)</option>
+                      <option value="unlisted">Não listado (somente link direto)</option>
+                      <option value="private">Privado (somente organização)</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2 text-xs">
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={createPublishNow}
+                        onChange={(e) => setCreatePublishNow(e.target.checked)}
+                        className="h-4 w-4 rounded border-input"
+                      />
+                      Publicar automaticamente em EVORATICKETS e Eventos
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={createFeatured}
+                        onChange={(e) => setCreateFeatured(e.target.checked)}
+                        className="h-4 w-4 rounded border-input"
+                      />
+                      Destacar nos banners da página principal
+                    </label>
+                  </div>
+                  <div>
+                    <Label>Descrição completa (Negrito, Itálico, Emoticons e Imagens)</Label>
+                    <div className="mt-1">
+                      <RichTextEditor
+                        value={createDescriptionHtml}
+                        onChange={setCreateDescriptionHtml}
+                        onUploadInlineImage={uploadEventMediaFile}
+                      />
+                    </div>
                   </div>
                   <Button type="submit" disabled={createMutation.isPending} className="w-full">
                     {createMutation.isPending ? "Criando…" : "Criar evento"}

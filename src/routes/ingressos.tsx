@@ -7,6 +7,7 @@ import { InstitutionalHeader } from "@/components/institutional/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatBrlFromCents } from "@/modules/finance/schemas";
+import { stripHtmlToText } from "@/lib/sanitize-html";
 import { listPublishedPublicEvents } from "@/lib/portal.functions";
 
 const publicTicketingOptions = () =>
@@ -69,15 +70,25 @@ function PublicTicketingPage() {
       <section className="section-wrap space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <InstitutionalHeader
-            eyebrow="EVORA TICKETS · VITRINE PÚBLICA"
+            eyebrow="EVORATICKETS · VITRINE PÚBLICA"
             title="Ingressos e experiências ao vivo."
             description="Explore eventos publicados, filtre por categoria ou cidade e garanta seus ingressos digitais com emissão instantânea de QR Code."
           />
-          <Button asChild variant="outline" size="sm">
-            <Link to="/auth" search={{ mode: "cadastro", perfil: "comprador" }}>
-              Criar conta de comprador
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild size="sm">
+              <Link
+                to="/auth"
+                search={{ mode: "cadastro", perfil: "comprador", redirectTo: "/ingressos" }}
+              >
+                Criar Conta
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/auth" search={{ redirectTo: "/ingressos" }}>
+                Entrar
+              </Link>
+            </Button>
+          </div>
         </div>
 
         <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 md:grid-cols-4">
@@ -211,7 +222,7 @@ function PublicTicketingPage() {
                       )}
                       {ev.description && (
                         <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">
-                          {ev.description}
+                          {stripHtmlToText(ev.description)}
                         </p>
                       )}
                     </div>

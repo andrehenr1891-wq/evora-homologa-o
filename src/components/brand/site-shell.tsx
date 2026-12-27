@@ -50,7 +50,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </Link>
         <nav aria-label="Navegação principal">
           <Link to="/">Ecossistema</Link>
-          <Link to="/ingressos">Ticketeria</Link>
+          <Link to="/ingressos">EVORATICKETS</Link>
           <Link to="/sobre">Sobre</Link>
           <Link to="/planos">Planos</Link>
           <Link to="/ajuda">Ajuda</Link>

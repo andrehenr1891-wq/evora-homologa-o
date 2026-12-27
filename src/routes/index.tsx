@@ -19,6 +19,7 @@ import { SiteShell } from "@/components/brand/site-shell";
 import { Button } from "@/components/ui/button";
 import { PRODUCTS, type ProductSlug } from "@/lib/evora-products";
 import { listFeaturedPublicEvents } from "@/lib/portal.functions";
+import { stripHtmlToText } from "@/lib/sanitize-html";
 import { formatBrlFromCents } from "@/modules/finance/schemas";
 
 const featuredEventsOptions = () =>
@@ -105,8 +106,8 @@ function Home() {
                 </h2>
                 <p className="line-clamp-2 text-sm text-slate-300">
                   {activeBanner.featured_tagline ||
-                    activeBanner.description ||
-                    "Garanta seu ingresso oficial com QR Code na EVORA Tickets."}
+                    stripHtmlToText(activeBanner.description ?? "") ||
+                    "Garanta seu ingresso oficial com QR Code na EVORATICKETS."}
                 </p>
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <Button asChild size="sm">
@@ -115,7 +116,7 @@ function Home() {
                     </Link>
                   </Button>
                   <Button asChild variant="outline" size="sm">
-                    <Link to="/ingressos">Ver toda a Ticketeria</Link>
+                    <Link to="/ingressos">Ver eventos</Link>
                   </Button>
                   {(() => {
                     const activePrices = (activeBanner.ticket_types ?? [])
@@ -174,7 +175,7 @@ function Home() {
               </div>
               <div>
                 <div className="font-display text-sm font-semibold text-slate-100">
-                  Ticketeria Pública EVORA &amp; Vitrine de Eventos
+                  EVORATICKETS
                 </div>
                 <p className="text-xs text-slate-400">
                   Compre ingressos com QR Code ou publique seu evento para aparecer nos banners em
@@ -185,12 +186,7 @@ function Home() {
             <div className="flex flex-wrap gap-2">
               <Button asChild size="sm">
                 <Link to="/ingressos">
-                  Acessar Ticketeria <ArrowRight size={14} />
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="sm">
-                <Link to="/auth" search={{ mode: "cadastro", perfil: "comprador" }}>
-                  Conta de Comprador
+                  Ver eventos <ArrowRight size={14} />
                 </Link>
               </Button>
             </div>
@@ -217,7 +213,7 @@ function Home() {
           <div className="hero-actions">
             <Button asChild size="lg">
               <Link to="/ingressos">
-                Comprar Ingressos <Ticket />
+                Explorar eventos <Ticket />
               </Link>
             </Button>
             <Button asChild variant="outline" size="lg">
@@ -331,17 +327,17 @@ function Home() {
         <div className="flex flex-wrap justify-center gap-3">
           <Button asChild>
             <Link to="/ingressos">
-              Explorar Ticketeria <Ticket />
+              Explorar eventos <Ticket />
             </Link>
           </Button>
           <Button asChild variant="outline">
-            <Link to="/auth" search={{ mode: "cadastro", perfil: "comprador" }}>
-              Criar conta de comprador <ArrowRight />
+            <Link to="/meus-ingressos">
+              Área do Participante <ArrowRight />
             </Link>
           </Button>
           <Button asChild variant="outline">
             <Link to="/auth" search={{ mode: "cadastro", perfil: "organizador" }}>
-              Criar conta de produtora <ArrowRight />
+              Cadastrar Organização <ArrowRight />
             </Link>
           </Button>
         </div>

@@ -15,6 +15,16 @@ test.describe("EVORA public read-only routes", () => {
       (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
     );
     expect(imageLoaded).toBe(true);
+
+    await expect(page.getByText("EVORATICKETS").first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Explorar eventos/i }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Conta de Comprador/i })).toHaveCount(0);
+  });
+
+  test("public /ingressos page loads cleanly with Criar Conta button", async ({ page }) => {
+    await page.goto("/ingressos");
+    await expect(page.locator("h1")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Criar Conta" })).toBeVisible();
   });
 
   test("removed /marca and /sistema-visual return not found view", async ({ page }) => {

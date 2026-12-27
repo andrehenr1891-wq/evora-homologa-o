@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSession } from "@/modules/identity/session-context";
 import { formatBrlFromCents } from "@/modules/finance/schemas";
+import { sanitizeEventHtml } from "@/lib/sanitize-html";
 import { calculatePublicCheckoutTotal, type PublicCouponDiscount } from "@/modules/portal/checkout";
 import {
   checkoutPublicTicketOrder,
@@ -142,9 +143,10 @@ function PublicEventDetailPage() {
             </p>
           )}
           {data.event.description && (
-            <p className="mt-4 max-w-3xl text-sm leading-7 text-muted-foreground">
-              {data.event.description}
-            </p>
+            <div
+              className="prose prose-invert mt-4 max-w-3xl text-sm leading-7 text-muted-foreground"
+              dangerouslySetInnerHTML={{ __html: sanitizeEventHtml(data.event.description) }}
+            />
           )}
         </div>
 

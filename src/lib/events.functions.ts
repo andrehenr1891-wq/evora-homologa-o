@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { sanitizeEventHtml } from "@/lib/sanitize-html";
 import {
   createEventDocumentSchema,
   createEventLocationSchema,
@@ -168,27 +169,46 @@ export const createEvent = createServerFn({ method: "POST" })
       );
     }
 
+    let initialStatus: "draft" | "published" = "draft";
+    if (data.publishNow) {
+      const { data: canPublish } = await context.supabase.rpc("has_org_permission", {
+        org: data.organizationId,
+        perm_code: "events.publish",
+      });
+      if (canPublish) initialStatus = "published";
+    }
+
     const insertPayload: {
       organization_id: string;
       title: string;
       slug: string;
       created_by: string;
+      status: "draft" | "published";
+      visibility: "private" | "unlisted" | "public";
+      featured: boolean;
       category_id?: string;
       description?: string;
       starts_at?: string;
       ends_at?: string;
       capacity?: number;
+      banner_url?: string;
+      featured_tagline?: string;
     } = {
       organization_id: data.organizationId,
       title: data.title,
       slug: data.slug,
       created_by: context.userId,
+      status: initialStatus,
+      visibility: data.visibility,
+      featured: data.featured,
     };
     if (data.categoryId) insertPayload.category_id = data.categoryId;
-    if (data.description) insertPayload.description = data.description;
+    if (data.description) insertPayload.description = sanitizeEventHtml(data.description);
     if (data.startsAt) insertPayload.starts_at = data.startsAt;
     if (data.endsAt) insertPayload.ends_at = data.endsAt;
     if (data.capacity !== undefined) insertPayload.capacity = data.capacity;
+    if (data.bannerUrl) insertPayload.banner_url = data.bannerUrl;
+    if (data.featuredTagline) insertPayload.featured_tagline = data.featuredTagline;
 
     const { data: created, error } = await context.supabase
       .from("events")

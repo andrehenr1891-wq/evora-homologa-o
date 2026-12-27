@@ -73,10 +73,15 @@ export const createEventSchema = z
       )
       .min(2)
       .max(160),
-    description: z.string().trim().max(4000).optional(),
+    description: z.string().trim().max(20000).optional(),
     startsAt: z.string().datetime({ offset: true }).optional(),
     endsAt: z.string().datetime({ offset: true }).optional(),
     capacity: z.number().int().positive().max(10000000).optional(),
+    visibility: z.enum(EVENT_VISIBILITIES).default("public"),
+    publishNow: z.boolean().default(true),
+    bannerUrl: z.string().trim().url("URL do banner inválida.").max(500).optional(),
+    featured: z.boolean().default(false),
+    featuredTagline: z.string().trim().max(160).optional(),
   })
   .refine(
     (v) =>

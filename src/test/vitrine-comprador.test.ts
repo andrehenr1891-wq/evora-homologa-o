@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sanitizeEventHtml, stripHtmlToText } from "@/lib/sanitize-html";
 import { updateEventHighlightSchema } from "@/modules/events/schemas";
 import { buyerSignupSchema } from "@/modules/plans/schemas";
 import { calculatePublicCheckoutTotal } from "@/modules/portal/checkout";
@@ -68,5 +69,17 @@ describe("Vitrine Pública, Banners & Jornada do Comprador", () => {
         featuredTagline: "Últimos ingressos do 1º lote",
       }).success,
     ).toBe(true);
+  });
+
+  it("sanitiza HTML do editor rico preservando negrito, itálico, emoticons e removendo scripts", () => {
+    const dirty =
+      '<p><strong>Festival EVORA</strong> <em>2027</em> 🎉</p><script>alert(1)</script><img src="https://cdn.evora.events/foto.jpg" onerror="alert(2)" />';
+    const clean = sanitizeEventHtml(dirty);
+    expect(clean).toContain("<strong>Festival EVORA</strong>");
+    expect(clean).toContain("<em>2027</em>");
+    expect(clean).toContain("🎉");
+    expect(clean).not.toContain("<script");
+    expect(clean).not.toContain("onerror");
+    expect(stripHtmlToText(clean)).toBe("Festival EVORA 2027 🎉");
   });
 });
