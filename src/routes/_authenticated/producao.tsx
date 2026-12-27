@@ -142,7 +142,7 @@ function ProductionPage() {
       <section className="section-wrap space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="eyebrow">FASE 7 · EVORA PRODUCTION & SERVIÇOS</div>
+            <div className="eyebrow">EVORA PRODUCTION · SERVIÇOS EXECUTIVOS</div>
             <h1 className="mt-3 font-display text-3xl font-semibold">
               {selectedOrg ? `Produção · ${selectedOrg.name}` : "EVORA Production"}
             </h1>

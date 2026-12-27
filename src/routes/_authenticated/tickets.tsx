@@ -210,7 +210,7 @@ function TicketsPage() {
       <section className="section-wrap space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="eyebrow">FASE 5 · EVORA TICKETS & CREDENCIAMENTO</div>
+            <div className="eyebrow">EVORA TICKETS · INGRESSOS E CREDENCIAMENTO</div>
             <h1 className="mt-3 font-display text-3xl font-semibold">
               {selectedOrg ? `Tickets · ${selectedOrg.name}` : "EVORA Tickets"}
             </h1>

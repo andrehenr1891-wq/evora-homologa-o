@@ -141,7 +141,7 @@ function AiAutomationsPage() {
     <SiteShell>
       <section className="section-wrap space-y-8">
         <div>
-          <div className="eyebrow">FASE 9 · IA MODULAR & AUTOMAÇÕES</div>
+          <div className="eyebrow">EVORA IA · ASSISTENTE & AUTOMAÇÕES</div>
           <h1 className="mt-3 font-display text-3xl font-semibold">
             {selectedOrg ? `IA e Automações · ${selectedOrg.name}` : "IA & Automações"}
           </h1>

@@ -260,7 +260,7 @@ function FinancePage() {
       <section className="section-wrap space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="eyebrow">FASE 3 · ORÇAMENTO E FINANCEIRO</div>
+            <div className="eyebrow">EVORA FINANCEIRO · ORÇAMENTO E FLUXO DE CAIXA</div>
             <h1 className="mt-3 font-display text-3xl font-semibold">
               {selectedOrg ? `Financeiro · ${selectedOrg.name}` : "Orçamento e Financeiro"}
             </h1>

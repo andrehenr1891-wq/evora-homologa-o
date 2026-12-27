@@ -5,34 +5,34 @@ import { Button } from "@/components/ui/button";
 
 const FAQ_ITEMS = [
   {
-    question: "A EVORA já está disponível para uso comercial?",
+    question: "Quais módulos já estão implementados na EVORA?",
     answer:
-      "Não. O projeto está na Fase 1 (fundação). Módulos de gestão de eventos, financeiro, fornecedores, ingressos, marketplace, produção, esportes, fotografia, IA e assinaturas ainda não foram liberados.",
+      "Em ambiente de homologação já operam os quatro produtos do ecossistema: EVORA Platform (organizações, eventos, tarefas, documentos privados, orçamentos, fluxo de caixa, fornecedores, patrocinadores, esportes, fotografia, IA e assinaturas), EVORA Tickets (lotes, cupons, QR Code e check-in), EVORA Market (catálogo, orçamentos e propostas) e EVORA Production (serviços profissionais e CRM).",
   },
   {
     question: "Preciso escolher meu perfil (organizador, fornecedor ou participante) para entrar?",
     answer:
-      "Não. A autenticação é única: após entrar, o sistema identificará automaticamente suas organizações e permissões em cada vínculo. Na Fase 1, apenas a estrutura inicial de organizações foi iniciada.",
+      "Não. A autenticação é única: após entrar, o sistema identifica automaticamente suas organizações, assinaturas e permissões RBAC em cada vínculo.",
   },
   {
-    question: "Posso criar contas ou organizações de teste agora?",
+    question: "O que falta para a operação comercial com pagamentos reais?",
     answer:
-      "Os fluxos estão implementados, porém os testes com gravação permanecem bloqueados até que o ambiente independente de homologação seja criado, o isolamento seja comprovado e haja autorização explícita.",
+      "A plataforma aguarda apenas a configuração das credenciais reais do provedor de pagamento (Asaas, Mercado Pago ou Stripe), domínio de e-mail transacional, Google OAuth e revisão jurídica final das minutas.",
   },
   {
     question: "Como funciona a separação de dados entre organizações?",
     answer:
-      "A arquitetura adota multi-tenancy com verificação de permissões no servidor e políticas Row Level Security (RLS) no PostgreSQL. Um usuário não pode consultar nem alterar dados de outra organização.",
+      "A arquitetura adota multi-tenancy com verificação de permissões no servidor e políticas Row Level Security (RLS) no PostgreSQL 17. Um usuário não pode consultar nem alterar dados de outra organização.",
   },
   {
     question: "A EVORA guarda dados completos de cartão de crédito?",
     answer:
-      "Não. Quando o módulo de pagamentos (Fase 5) for implementado, todo processamento de cartão será feito diretamente pelo provedor contratado, com webhooks assinados e idempotentes.",
+      "Não. Todo processamento financeiro de cartão e PIX é delegado diretamente aos provedores de pagamento contratados, com webhooks assinados e idempotentes.",
   },
   {
     question: "Os documentos legais publicados já estão valendo?",
     answer:
-      "Não. Termos de uso, privacidade, cookies e política de cancelamento/reembolso estão publicados como minutas de referência e dependem de revisão jurídica profissional antes da operação comercial.",
+      "Termos de uso, privacidade, cookies e política de cancelamento/reembolso estão publicados como minutas de referência e passam por revisão jurídica profissional antes do lançamento comercial.",
   },
 ];
 

@@ -87,13 +87,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "EVORA — O ecossistema completo de eventos" },
       {
         name: "description",
-        content: "Planeje. Conecte. Gerencie. Monetize. Ecossistema EVORA em desenvolvimento.",
+        content: "Planeje. Conecte. Gerencie. Monetize. O ecossistema completo de eventos.",
       },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "EVORA — O ecossistema completo de eventos" },
       {
         property: "og:description",
-        content: "Planeje. Conecte. Gerencie. Monetize. Ecossistema EVORA em desenvolvimento.",
+        content: "Planeje. Conecte. Gerencie. Monetize. O ecossistema completo de eventos.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

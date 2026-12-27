@@ -346,7 +346,7 @@ function EventsWorkspacePage() {
       <section className="section-wrap space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="eyebrow">FASE 2 · CORE DE EVENTOS</div>
+            <div className="eyebrow">EVORA PLATFORM · CORE DE EVENTOS</div>
             <h1 className="mt-3 font-display text-3xl font-semibold">
               {selectedOrg ? `Eventos · ${selectedOrg.name}` : "Core de Eventos"}
             </h1>

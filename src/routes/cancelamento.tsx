@@ -33,7 +33,7 @@ function CancelamentoPage() {
         />
 
         <div className="space-y-8">
-          <LegalSection title="1. Ingressos e inscrições (Fase 5)">
+          <LegalSection title="1. Ingressos e inscrições (EVORA Tickets)">
             <p>
               Regras de arrependimento legal (CDC), cancelamento por desistência, adiamento ou
               cancelamento de evento pelo organizador serão detalhadas antes da liberação de vendas,
@@ -46,7 +46,7 @@ function CancelamentoPage() {
               explicitamente entre organizador, fornecedor e EVORA no momento da contratação.
             </p>
           </LegalSection>
-          <LegalSection title="3. Assinaturas da plataforma (Fase 10)">
+          <LegalSection title="3. Assinaturas da plataforma (EVORA Assinaturas)">
             <p>
               Upgrade, downgrade, encerramento de ciclo, inadimplência e histórico de cobranças
               serão disciplinados antes da abertura comercial dos planos.

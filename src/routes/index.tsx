@@ -21,7 +21,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Planeje, conecte, gerencie e monetize. Conheça a proposta do ecossistema EVORA, em desenvolvimento.",
+          "Planeje, conecte, gerencie e monetize. Tudo para seu evento acontecer, em um só lugar: EVORA Platform, Tickets, Market e Production.",
       },
       { property: "og:title", content: "EVORA — O ecossistema completo de eventos" },
       { property: "og:description", content: "Quatro produtos. Uma visão integrada para eventos." },

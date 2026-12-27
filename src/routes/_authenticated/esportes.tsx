@@ -250,7 +250,7 @@ function SportsPhotoPage() {
       <section className="section-wrap space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="eyebrow">FASE 8 · ESPORTES & FOTOGRAFIA DIGITAL</div>
+            <div className="eyebrow">EVORA ESPORTES · PROVAS, KITS & FOTOGRAFIA</div>
             <h1 className="mt-3 font-display text-3xl font-semibold">
               {selectedOrg ? `Esportes e Fotos · ${selectedOrg.name}` : "Esportes & Fotografia"}
             </h1>

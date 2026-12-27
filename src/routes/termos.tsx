@@ -43,8 +43,8 @@ function TermosPage() {
           </LegalSection>
           <LegalSection title="2. Estágio atual do serviço">
             <p>
-              Enquanto estiver em desenvolvimento, apenas as áreas expressamente habilitadas e
-              validadas estarão disponíveis. Produtos planejados não constituem oferta vigente.
+              Apenas as áreas expressamente habilitadas e autorizadas estão disponíveis para uso,
+              sem simulação de cobranças ou integrações externas sem credenciais configuradas.
             </p>
           </LegalSection>
           <LegalSection title="3. Contas, organizações e segurança">
@@ -61,8 +61,8 @@ function TermosPage() {
           <LegalSection title="4. Pagamentos, taxas e intermediação">
             <p>
               Regras de cobrança, split de pagamentos, comissões do marketplace, taxas por ingresso,
-              assinaturas e repasses serão formalizadas com tabela de vigência antes da abertura da
-              Fase 5 e da Fase 10.
+              assinaturas e repasses são formalizadas com tabela de vigência antes da abertura
+              comercial de EVORA Tickets e EVORA Assinaturas.
             </p>
           </LegalSection>
           <LegalSection title="5. Marca e propriedade intelectual">

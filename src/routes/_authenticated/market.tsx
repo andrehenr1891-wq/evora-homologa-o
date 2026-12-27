@@ -171,7 +171,7 @@ function MarketPage() {
       <section className="section-wrap space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="eyebrow">FASE 6 · EVORA MARKET</div>
+            <div className="eyebrow">EVORA MARKET · MARKETPLACE DE SERVIÇOS</div>
             <h1 className="mt-3 font-display text-3xl font-semibold">
               {selectedOrg ? `Market · ${selectedOrg.name}` : "EVORA Market"}
             </h1>

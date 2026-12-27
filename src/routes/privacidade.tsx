@@ -44,8 +44,9 @@ function PrivacidadePage() {
               serão processados exclusivamente pelo provedor contratado.
             </p>
             <p>
-              <strong>Fotografias (Fase 8):</strong> sem reconhecimento facial padrão; qualquer uso
-              biométrico exigiria avaliação jurídica, base legal específica e relatório de impacto.
+              <strong>Fotografias digitais:</strong> sem reconhecimento facial biométrico padrão;
+              qualquer uso biométrico exigiria avaliação jurídica, base legal específica e relatório
+              de impacto.
             </p>
           </LegalSection>
           <LegalSection title="2. Inteligência artificial">
@@ -64,8 +65,8 @@ function PrivacidadePage() {
           <LegalSection title="4. Direitos dos titulares">
             <p>
               O fluxo de solicitações de exportação e exclusão de dados (entidade{" "}
-              <code>privacy_requests</code>) faz parte da Fase 1 e depende da conclusão das
-              migrations e validação jurídica sobre retenção legal/fiscal.
+              <code>privacy_requests</code>) permite o registro direto pelo titular e o tratamento
+              auditado pela equipe de privacidade, sujeito apenas à retenção legal/fiscal aplicável.
             </p>
           </LegalSection>
           <LegalSection title="5. Incidentes e retenção">

@@ -116,7 +116,7 @@ function ContatoPage() {
           eyebrow="CONTATO E DEMONSTRAÇÃO"
           title="Solicitar demonstração."
           description="Envie os detalhes do seu evento ou operação. Sua solicitação é registrada diretamente na tabela crm_leads do ambiente de homologação (EVORA Homologação) com validação de entrada e proteção contra abuso."
-          notice="Ambiente de homologação: os registros enviados aqui são gravados no banco de homologação para validação da Fase 1. O disparo automático de e-mail transacional permanece desativado até a definição do domínio de envio."
+          notice="Ambiente de homologação: os registros enviados aqui são gravados diretamente no CRM comercial. O disparo automático de e-mail transacional permanece desativado até a definição do domínio próprio de envio."
         />
 
         <div className="grid gap-8 lg:grid-cols-2">

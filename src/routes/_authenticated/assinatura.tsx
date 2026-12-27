@@ -68,7 +68,7 @@ function SubscriptionPage() {
     <SiteShell>
       <section className="section-wrap space-y-8">
         <div>
-          <div className="eyebrow">FASE 10 · ASSINATURA, LIMITES & COBRANÇA</div>
+          <div className="eyebrow">EVORA ASSINATURAS · PLANOS E COBRANÇAS</div>
           <h1 className="mt-3 font-display text-3xl font-semibold">
             {selectedOrg ? `Assinatura · ${selectedOrg.name}` : "Plano & Assinatura"}
           </h1>
