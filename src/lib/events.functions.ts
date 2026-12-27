@@ -152,6 +152,21 @@ export const createEvent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(createEventSchema)
   .handler(async ({ context, data }) => {
+    const { data: limitCheck } = await context.supabase.rpc("check_organization_plan_limit", {
+      p_org_id: data.organizationId,
+      p_resource: "events",
+    });
+    if (
+      limitCheck &&
+      typeof limitCheck === "object" &&
+      !Array.isArray(limitCheck) &&
+      limitCheck["allowed"] === false
+    ) {
+      throw new Error(
+        "Limite de eventos do plano atual atingido. Solicite upgrade em Plano & Assinatura.",
+      );
+    }
+
     const insertPayload: {
       organization_id: string;
       title: string;

@@ -243,6 +243,74 @@ export type Database = {
           },
         ]
       }
+      billing_records: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          due_date: string
+          external_invoice_id: string | null
+          id: string
+          organization_id: string
+          paid_at: string | null
+          plan_id: string
+          provider: string
+          status: string
+          subscription_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          due_date?: string
+          external_invoice_id?: string | null
+          id?: string
+          organization_id: string
+          paid_at?: string | null
+          plan_id: string
+          provider?: string
+          status?: string
+          subscription_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          due_date?: string
+          external_invoice_id?: string | null
+          id?: string
+          organization_id?: string
+          paid_at?: string | null
+          plan_id?: string
+          provider?: string
+          status?: string
+          subscription_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_records_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_records_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_records_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       budget_items: {
         Row: {
           actual_cost_cents: number
@@ -3203,6 +3271,10 @@ export type Database = {
         Returns: string
       }
       can_manage_organization: { Args: { org: string }; Returns: boolean }
+      check_organization_plan_limit: {
+        Args: { p_org_id: string; p_resource: string }
+        Returns: Json
+      }
       create_invitation: {
         Args: {
           invite_email: string

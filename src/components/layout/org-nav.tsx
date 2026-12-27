@@ -19,7 +19,8 @@ export function OrgNav({
     | "market"
     | "producao"
     | "esportes"
-    | "ia";
+    | "ia"
+    | "assinatura";
 }) {
   const search = organizationId ? { org: organizationId } : {};
 
@@ -34,7 +35,8 @@ export function OrgNav({
       | "/market"
       | "/producao"
       | "/esportes"
-      | "/ia";
+      | "/ia"
+      | "/assinatura";
     label: string;
   }> = [
     { key: "organizacoes", to: "/organizacoes", label: "Visão 360° & Org" },
@@ -46,6 +48,7 @@ export function OrgNav({
     { key: "producao", to: "/producao", label: "EVORA Production" },
     { key: "esportes", to: "/esportes", label: "Esportes & Fotos" },
     { key: "ia", to: "/ia", label: "IA & Automações" },
+    { key: "assinatura", to: "/assinatura", label: "Plano & Assinatura" },
   ];
 
   return (
