@@ -1820,6 +1820,64 @@ export type Database = {
           },
         ]
       }
+      organization_branding: {
+        Row: {
+          accent_color: string
+          brand_name: string | null
+          created_at: string
+          custom_domain: string | null
+          domain_verified: boolean
+          logo_url: string | null
+          organization_id: string
+          primary_color: string
+          updated_at: string
+          updated_by: string | null
+          whitelabel_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          accent_color?: string
+          brand_name?: string | null
+          created_at?: string
+          custom_domain?: string | null
+          domain_verified?: boolean
+          logo_url?: string | null
+          organization_id: string
+          primary_color?: string
+          updated_at?: string
+          updated_by?: string | null
+          whitelabel_enabled?: boolean
+        }
+        Update: {
+          accent_color?: string
+          brand_name?: string | null
+          created_at?: string
+          custom_domain?: string | null
+          domain_verified?: boolean
+          logo_url?: string | null
+          organization_id?: string
+          primary_color?: string
+          updated_at?: string
+          updated_by?: string | null
+          whitelabel_enabled?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_branding_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_branding_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_members: {
         Row: {
           active: boolean
@@ -1989,6 +2047,46 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      payment_webhook_events: {
+        Row: {
+          error_message: string | null
+          event_type: string
+          external_event_id: string
+          id: string
+          payload_summary: NonNullable<Json>
+          processed_at: string | null
+          processing_status: string
+          provider: string
+          received_at: string
+          signature_valid: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          error_message?: string | null
+          event_type: string
+          external_event_id: string
+          id?: string
+          payload_summary?: NonNullable<Json>
+          processed_at?: string | null
+          processing_status?: string
+          provider: string
+          received_at?: string
+          signature_valid?: boolean
+        }
+        Update: {
+          error_message?: string | null
+          event_type?: string
+          external_event_id?: string
+          id?: string
+          payload_summary?: NonNullable<Json>
+          processed_at?: string | null
+          processing_status?: string
+          provider?: string
+          received_at?: string
+          signature_valid?: boolean
+        }
+        Relationships: []
       }
       permissions: {
         Row: {

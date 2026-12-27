@@ -22,7 +22,8 @@ export function OrgNav({
     | "producao"
     | "esportes"
     | "ia"
-    | "assinatura";
+    | "assinatura"
+    | "whitelabel";
 }) {
   const search = organizationId ? { org: organizationId } : {};
 
@@ -40,7 +41,8 @@ export function OrgNav({
       | "/producao"
       | "/esportes"
       | "/ia"
-      | "/assinatura";
+      | "/assinatura"
+      | "/whitelabel";
     label: string;
   }> = [
     { key: "organizacoes", to: "/organizacoes", label: "Visão 360° & Org" },
@@ -55,6 +57,7 @@ export function OrgNav({
     { key: "esportes", to: "/esportes", label: "Esportes & Fotos" },
     { key: "ia", to: "/ia", label: "IA & Automações" },
     { key: "assinatura", to: "/assinatura", label: "Plano & Assinatura" },
+    { key: "whitelabel", to: "/whitelabel", label: "White-label" },
   ];
 
   return (
