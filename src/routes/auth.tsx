@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({ mode: z.string().optional() }),
   head: () => ({
@@ -77,11 +76,13 @@ function Auth() {
     setBusy(true);
     setMessage("");
     try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: `${window.location.origin}/auth`,
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth`,
+        },
       });
-      if (result.error) throw result.error;
-      if (!result.redirected) await navigate({ to: "/organizacoes" });
+      if (error) throw error;
     } catch {
       setMessage("Não foi possível entrar com Google. Tente novamente.");
     } finally {

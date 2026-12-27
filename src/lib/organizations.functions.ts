@@ -11,17 +11,22 @@ export const listOrganizations = createServerFn({ method: "GET" })
       .order("name")
       .order("id");
     if (error) throw new Error("Não foi possível carregar as organizações.");
-    const { data: roles, error: roleError } = await context.supabase
-      .from("user_roles")
-      .select("organization_id,role")
-      .eq("user_id", context.userId);
-    if (roleError) throw new Error("Não foi possível conferir as permissões.");
-    return (organizations ?? []).map((org) => ({
-      ...org,
-      canManage: (roles ?? []).some(
-        (role) => role.organization_id === org.id && ["owner", "administrator"].includes(role.role),
-      ),
-    }));
+    return Promise.all(
+      (organizations ?? []).map(async (org) => {
+        const { data: canManage, error: permError } = await context.supabase.rpc(
+          "has_org_permission",
+          {
+            org: org.id,
+            perm_code: "organization.update",
+          },
+        );
+        if (permError) throw new Error("Não foi possível conferir as permissões.");
+        return {
+          ...org,
+          canManage: Boolean(canManage),
+        };
+      }),
+    );
   });
 
 export const createOrganization = createServerFn({ method: "POST" })

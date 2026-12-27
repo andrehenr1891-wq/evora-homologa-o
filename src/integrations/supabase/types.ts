@@ -19,23 +19,32 @@ export type Database = {
           action: string
           actor_id: string
           id: string
+          metadata: NonNullable<Json>
           occurred_at: string
-          organization_id: string
+          organization_id: string | null
+          target_id: string | null
+          target_type: string | null
         }
         ComputedFields: never
         Insert: {
           action: string
           actor_id: string
           id?: string
+          metadata?: NonNullable<Json>
           occurred_at?: string
-          organization_id: string
+          organization_id?: string | null
+          target_id?: string | null
+          target_type?: string | null
         }
         Update: {
           action?: string
           actor_id?: string
           id?: string
+          metadata?: NonNullable<Json>
           occurred_at?: string
-          organization_id?: string
+          organization_id?: string | null
+          target_id?: string | null
+          target_type?: string | null
         }
         Relationships: [
           {
@@ -43,6 +52,175 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_leads: {
+        Row: {
+          company: string | null
+          consent_at: string
+          email: string
+          estimated_participants: number | null
+          event_type: string | null
+          id: string
+          name: string
+          need: string
+          phone: string | null
+          privacy_notice_version: string
+          source: string
+          status: string
+          submitted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company?: string | null
+          consent_at?: string
+          email: string
+          estimated_participants?: number | null
+          event_type?: string | null
+          id?: string
+          name: string
+          need: string
+          phone?: string | null
+          privacy_notice_version: string
+          source?: string
+          status?: string
+          submitted_at?: string
+        }
+        Update: {
+          company?: string | null
+          consent_at?: string
+          email?: string
+          estimated_participants?: number | null
+          event_type?: string | null
+          id?: string
+          name?: string
+          need?: string
+          phone?: string | null
+          privacy_notice_version?: string
+          source?: string
+          status?: string
+          submitted_at?: string
+        }
+        Relationships: []
+      }
+      invitation_roles: {
+        Row: {
+          invitation_id: string
+          role_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          invitation_id: string
+          role_id: string
+        }
+        Update: {
+          invitation_id?: string
+          role_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitation_roles_invitation_id_fkey"
+            columns: ["invitation_id"]
+            isOneToOne: false
+            referencedRelation: "invitations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invitation_roles_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "roles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invitations: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string
+          organization_id: string
+          status: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          invited_by: string
+          organization_id: string
+          status?: string
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string
+          organization_id?: string
+          status?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitations_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invitations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_roles: {
+        Row: {
+          created_at: string
+          id: string
+          member_id: string
+          role_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          member_id: string
+          role_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_id?: string
+          role_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_roles_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "organization_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_roles_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "roles"
             referencedColumns: ["id"]
           },
         ]
@@ -85,6 +263,8 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          slug: string | null
+          status: string
           updated_at: string
         }
         ComputedFields: never
@@ -92,35 +272,231 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          slug?: string | null
+          status?: string
           updated_at?: string
         }
         Update: {
           created_at?: string
           id?: string
           name?: string
+          slug?: string | null
+          status?: string
           updated_at?: string
         }
         Relationships: []
+      }
+      permissions: {
+        Row: {
+          code: string
+          created_at: string
+          description: string
+          domain: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          description: string
+          domain: string
+          id?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          description?: string
+          domain?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      platform_admins: {
+        Row: {
+          granted_at: string
+          granted_by: string | null
+          revoked_at: string | null
+          role_id: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          granted_by?: string | null
+          revoked_at?: string | null
+          role_id: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          granted_by?: string | null
+          revoked_at?: string | null
+          role_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_admins_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_admins_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "roles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_admins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      privacy_requests: {
+        Row: {
+          id: string
+          internal_notes: string | null
+          notes: string | null
+          request_type: string
+          requested_at: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          internal_notes?: string | null
+          notes?: string | null
+          request_type: string
+          requested_at?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          internal_notes?: string | null
+          notes?: string | null
+          request_type?: string
+          requested_at?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "privacy_requests_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "privacy_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
           created_at: string
           display_name: string
           id: string
+          phone: string | null
           preferences: NonNullable<Json>
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string
           id: string
+          phone?: string | null
           preferences?: NonNullable<Json>
+          updated_at?: string
         }
         Update: {
           created_at?: string
           display_name?: string
           id?: string
+          phone?: string | null
           preferences?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      role_permissions: {
+        Row: {
+          permission_id: string
+          role_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          permission_id: string
+          role_id: string
+        }
+        Update: {
+          permission_id?: string
+          role_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_permission_id_fkey"
+            columns: ["permission_id"]
+            isOneToOne: false
+            referencedRelation: "permissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "role_permissions_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "roles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roles: {
+        Row: {
+          code: string
+          created_at: string
+          delegable_by_org_manager: boolean
+          description: string
+          id: string
+          scope: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          delegable_by_org_manager?: boolean
+          description: string
+          id?: string
+          scope: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          delegable_by_org_manager?: boolean
+          description?: string
+          id?: string
+          scope?: string
         }
         Relationships: []
       }
@@ -159,14 +535,65 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_invitation: { Args: { raw_token_hash: string }; Returns: string }
+      bootstrap_first_platform_admin: {
+        Args: { target_user_id: string }
+        Returns: string
+      }
       can_manage_organization: { Args: { org: string }; Returns: boolean }
+      create_invitation: {
+        Args: {
+          invite_email: string
+          org: string
+          p_expires_at: string
+          p_token_hash: string
+          role_codes: string[]
+        }
+        Returns: string
+      }
       create_organization: { Args: { org_name: string }; Returns: string }
       current_organization_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      has_org_permission: {
+        Args: { org: string; perm_code: string }
+        Returns: boolean
+      }
+      has_platform_permission: { Args: { perm_code: string }; Returns: boolean }
+      is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       rename_organization: {
         Args: { org: string; org_name: string }
+        Returns: undefined
+      }
+      revoke_invitation: {
+        Args: { target_invitation_id: string }
+        Returns: undefined
+      }
+      revoke_member_role: {
+        Args: { role_code: string; target_member_id: string }
+        Returns: undefined
+      }
+      set_member_role: {
+        Args: { role_code: string; target_member_id: string }
+        Returns: undefined
+      }
+      submit_crm_lead: {
+        Args: {
+          p_company?: string
+          p_email: string
+          p_estimated_participants?: number
+          p_event_type?: string
+          p_name: string
+          p_need: string
+          p_phone?: string
+          p_privacy_notice_version: string
+          p_source?: string
+        }
+        Returns: string
+      }
+      sync_legacy_user_role: {
+        Args: { p_org_id: string; p_user_id: string }
         Returns: undefined
       }
     }
