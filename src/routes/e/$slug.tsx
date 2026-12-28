@@ -52,8 +52,9 @@ function PublicEventDetailPage() {
   const [checkoutFeedback, setCheckoutFeedback] = useState("");
   const [issuedResult, setIssuedResult] = useState<{
     order_id?: string;
+    status?: string;
     total_cents?: number;
-    tokens?: string[];
+    issued_tokens?: string[];
   } | null>(null);
 
   useEffect(() => {
@@ -337,8 +338,18 @@ function PublicEventDetailPage() {
                         {issuedResult ? (
                           <div className="space-y-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs text-emerald-200">
                             <div className="flex items-center gap-1.5 font-semibold">
-                              <CheckCircle2 size={15} /> Ingresso emitido com sucesso!
+                              <CheckCircle2 size={15} />{" "}
+                              {issuedResult.status === "paid"
+                                ? "Ingresso emitido com sucesso!"
+                                : "Pedido criado e aguardando confirmação de pagamento."}
                             </div>
+                            {(issuedResult.issued_tokens?.length ?? 0) > 0 && (
+                              <ul className="space-y-1 font-mono text-[11px] text-emerald-100">
+                                {issuedResult.issued_tokens?.map((token) => (
+                                  <li key={token}>Token QR: {token}</li>
+                                ))}
+                              </ul>
+                            )}
                             <Button asChild size="sm" className="w-full">
                               <Link to="/meus-ingressos">Abrir Meus Ingressos (QR Code)</Link>
                             </Button>

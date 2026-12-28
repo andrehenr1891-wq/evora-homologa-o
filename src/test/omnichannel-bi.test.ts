@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeElapsedSalesDays,
   computePredictiveForecast,
   omnichannelDispatchSchema,
   omnichannelTemplateSchema,
@@ -73,5 +74,13 @@ describe("Fase 15 — Omnichannel & BI Preditivo", () => {
         bodyTemplate: "Lembrete de evento amanhã.",
       }).success,
     ).toBe(true);
+  });
+
+  it("calcula dias reais decorridos de venda sem depender de valor fixo", () => {
+    const nowMs = Date.parse("2026-12-28T12:00:00Z");
+    expect(computeElapsedSalesDays([], nowMs)).toBe(1);
+    expect(computeElapsedSalesDays(["2026-12-14T12:00:00Z", "2026-12-20T12:00:00Z"], nowMs)).toBe(
+      14,
+    );
   });
 });

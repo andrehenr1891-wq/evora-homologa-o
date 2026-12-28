@@ -137,7 +137,7 @@ export const checkoutPublicTicketOrder = createServerFn({ method: "POST" })
       order_id?: string;
       status?: string;
       total_cents?: number;
-      tokens?: string[];
+      issued_tokens?: string[];
     };
   });
 

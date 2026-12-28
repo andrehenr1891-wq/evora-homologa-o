@@ -65,6 +65,22 @@ export interface PredictiveForecastMetrics {
 }
 
 /**
+ * Computes real elapsed sales days from the earliest paid order timestamp,
+ * avoiding fixed hardcoded time windows. Defaults to 1 day when no orders exist.
+ */
+export function computeElapsedSalesDays(
+  orderDatesIso: ReadonlyArray<string>,
+  nowMs: number = Date.now(),
+): number {
+  const validMs = orderDatesIso
+    .map((iso) => Date.parse(iso))
+    .filter((ms) => Number.isFinite(ms) && ms <= nowMs);
+  if (validMs.length === 0) return 1;
+  const earliestMs = Math.min(...validMs);
+  return Math.max(1, Math.ceil((nowMs - earliestMs) / 86_400_000));
+}
+
+/**
  * Computes deterministic predictive demand and break-even margin alerts
  * from real sales velocity, remaining ticket capacity, and planned expenses.
  */

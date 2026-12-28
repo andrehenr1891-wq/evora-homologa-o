@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
+  computeElapsedSalesDays,
   computePredictiveForecast,
   omnichannelDispatchSchema,
   omnichannelTemplateSchema,
@@ -136,13 +137,13 @@ export const generatePredictiveSnapshot = createServerFn({ method: "POST" })
       data.eventId
         ? context.supabase
             .from("ticket_orders")
-            .select("total_cents, status")
+            .select("total_cents, status, created_at")
             .eq("organization_id", data.organizationId)
             .eq("event_id", data.eventId)
             .eq("status", "paid")
         : context.supabase
             .from("ticket_orders")
-            .select("total_cents, status")
+            .select("total_cents, status, created_at")
             .eq("organization_id", data.organizationId)
             .eq("status", "paid"),
       data.eventId
@@ -179,7 +180,7 @@ export const generatePredictiveSnapshot = createServerFn({ method: "POST" })
       averageTicketPriceCents: avgPriceCents,
       realizedRevenueCents,
       plannedExpensesCents,
-      daysElapsed: 7,
+      daysElapsed: computeElapsedSalesDays(orders.map((o) => o.created_at)),
       forecastHorizonDays: data.forecastHorizonDays,
     });
 
