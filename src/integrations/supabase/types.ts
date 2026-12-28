@@ -2142,12 +2142,19 @@ export type Database = {
         Row: {
           amount_cents: number
           created_at: string
+          external_charge_id: string | null
           external_id: string | null
+          failure_reason: string | null
+          fee_cents: number
           id: string
           idempotency_key: string
+          net_amount_cents: number
           order_id: string
           organization_id: string
+          paid_at: string | null
           provider: string
+          refunded_at: string | null
+          refunded_cents: number
           status: string
           updated_at: string
         }
@@ -2155,24 +2162,38 @@ export type Database = {
         Insert: {
           amount_cents: number
           created_at?: string
+          external_charge_id?: string | null
           external_id?: string | null
+          failure_reason?: string | null
+          fee_cents?: number
           id?: string
           idempotency_key: string
+          net_amount_cents?: number
           order_id: string
           organization_id: string
+          paid_at?: string | null
           provider: string
+          refunded_at?: string | null
+          refunded_cents?: number
           status?: string
           updated_at?: string
         }
         Update: {
           amount_cents?: number
           created_at?: string
+          external_charge_id?: string | null
           external_id?: string | null
+          failure_reason?: string | null
+          fee_cents?: number
           id?: string
           idempotency_key?: string
+          net_amount_cents?: number
           order_id?: string
           organization_id?: string
+          paid_at?: string | null
           provider?: string
+          refunded_at?: string | null
+          refunded_cents?: number
           status?: string
           updated_at?: string
         }
@@ -3432,6 +3453,7 @@ export type Database = {
           buyer_email: string
           buyer_name: string
           buyer_user_id: string
+          cancelled_at: string | null
           coupon_id: string | null
           created_at: string
           discount_cents: number
@@ -3439,6 +3461,8 @@ export type Database = {
           id: string
           organization_id: string
           platform_fee_cents: number
+          refunded_at: string | null
+          reserved_until: string | null
           status: string
           subtotal_cents: number
           total_cents: number
@@ -3449,6 +3473,7 @@ export type Database = {
           buyer_email: string
           buyer_name: string
           buyer_user_id: string
+          cancelled_at?: string | null
           coupon_id?: string | null
           created_at?: string
           discount_cents?: number
@@ -3456,6 +3481,8 @@ export type Database = {
           id?: string
           organization_id: string
           platform_fee_cents?: number
+          refunded_at?: string | null
+          reserved_until?: string | null
           status?: string
           subtotal_cents?: number
           total_cents?: number
@@ -3465,6 +3492,7 @@ export type Database = {
           buyer_email?: string
           buyer_name?: string
           buyer_user_id?: string
+          cancelled_at?: string | null
           coupon_id?: string | null
           created_at?: string
           discount_cents?: number
@@ -3472,6 +3500,8 @@ export type Database = {
           id?: string
           organization_id?: string
           platform_fee_cents?: number
+          refunded_at?: string | null
+          reserved_until?: string | null
           status?: string
           subtotal_cents?: number
           total_cents?: number
@@ -3758,6 +3788,17 @@ export type Database = {
           p_event_id: string
           p_organization_id: string
           p_qr_token: string
+        }
+        Returns: Json
+      }
+      process_payment_webhook_event: {
+        Args: {
+          p_action: string
+          p_external_charge_id?: string
+          p_external_event_id: string
+          p_fee_cents?: number
+          p_order_id?: string
+          p_provider: string
         }
         Returns: Json
       }

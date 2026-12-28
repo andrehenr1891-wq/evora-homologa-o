@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createFileRoute } from "@tanstack/react-router";
 import type { Database, Json } from "@/integrations/supabase/types";
+import { normalizeWebhookPayload } from "@/modules/payments/adapters";
 import {
   WEBHOOK_PROVIDERS,
   type WebhookProvider,
@@ -75,10 +76,12 @@ export const Route = createFileRoute("/api/webhooks/$provider")({
         }
 
         const info = extractWebhookEventInfo(providerParam, parsedBody);
+        const normalized = normalizeWebhookPayload(providerParam, parsedBody);
 
         const supabaseUrl = process.env["VITE_SUPABASE_URL"] ?? process.env["SUPABASE_URL"];
         const serviceRoleKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
         let persisted = false;
+        let reconciliation: unknown = null;
 
         if (supabaseUrl && serviceRoleKey) {
           const adminClient = createClient<Database>(supabaseUrl, serviceRoleKey, {
@@ -92,8 +95,22 @@ export const Route = createFileRoute("/api/webhooks/$provider")({
             processing_status: "received",
             payload_summary: info.payloadSummary as NonNullable<Json>,
           });
-          if (!error || error.code === "23505") {
+          if (!error) {
             persisted = true;
+            const { data: rpcRes } = await adminClient.rpc("process_payment_webhook_event", {
+              p_provider: providerParam,
+              p_external_event_id: info.externalEventId,
+              p_action: normalized.action,
+              ...(normalized.externalChargeId
+                ? { p_external_charge_id: normalized.externalChargeId }
+                : {}),
+              ...(normalized.orderId ? { p_order_id: normalized.orderId } : {}),
+              p_fee_cents: normalized.feeCents,
+            });
+            reconciliation = rpcRes ?? null;
+          } else if (error.code === "23505") {
+            persisted = true;
+            reconciliation = { idempotentDuplicate: true };
           }
         }
 
@@ -102,7 +119,9 @@ export const Route = createFileRoute("/api/webhooks/$provider")({
           provider: providerParam,
           externalEventId: info.externalEventId,
           eventType: info.eventType,
+          action: normalized.action,
           persisted,
+          reconciliation,
         });
       },
     },
