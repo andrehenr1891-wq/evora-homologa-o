@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabase } from "@/integrations/supabase/client";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { publicCheckoutSchema, type PublicCouponDiscount } from "@/modules/portal/checkout";
 import { maskStockQuantity, transferTicketSchema } from "@/modules/portal/schemas";
 
@@ -104,6 +105,14 @@ export const getPublicEventBySlug = createServerFn({ method: "GET" })
 export const validatePublicCoupon = createServerFn({ method: "POST" })
   .validator(z.object({ eventId: z.string().uuid(), code: z.string().trim().min(1).max(40) }))
   .handler(async ({ data }) => {
+    const rl = checkRateLimit(`coupon:${data.eventId}`, 20, 60_000);
+    if (!rl.allowed) {
+      return {
+        valid: false,
+        reason: `Muitas tentativas de cupom. Aguarde ${rl.retryAfterSeconds}s.`,
+      } satisfies PublicCouponDiscount;
+    }
+
     const { data: res, error } = await supabase.rpc("validate_public_coupon", {
       p_event_id: data.eventId,
       p_code: data.code,
@@ -120,6 +129,11 @@ export const checkoutPublicTicketOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(publicCheckoutSchema)
   .handler(async ({ context, data }) => {
+    const rl = checkRateLimit(`checkout:${context.userId}`, 10, 60_000);
+    if (!rl.allowed) {
+      throw new Error(`Limite de tentativas atingido. Aguarde ${rl.retryAfterSeconds}s.`);
+    }
+
     const { data: result, error } = await context.supabase.rpc("create_ticket_order_and_issue", {
       p_event_id: data.eventId,
       p_ticket_type_id: data.ticketTypeId,

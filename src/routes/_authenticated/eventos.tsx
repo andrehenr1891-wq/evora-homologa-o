@@ -32,6 +32,7 @@ import {
   updateEventTaskStatus,
 } from "@/lib/events.functions";
 import { listOrganizations } from "@/lib/organizations.functions";
+import { validateUploadFile } from "@/lib/upload-validation";
 import {
   DOCUMENT_CATEGORIES,
   EVENT_STATUSES,
@@ -152,8 +153,17 @@ function EventsWorkspacePage() {
 
   async function uploadEventMediaFile(file: File): Promise<string | null> {
     if (!selectedOrg) return null;
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const objectPath = `${selectedOrg.id}/${Date.now()}-${safeName}`;
+    const check = validateUploadFile({
+      fileName: file.name,
+      mimeType: file.type,
+      sizeBytes: file.size,
+      kind: "image",
+    });
+    if (!check.ok) {
+      setFeedback(check.reason);
+      return null;
+    }
+    const objectPath = `${selectedOrg.id}/${Date.now()}-${check.sanitizedName}`;
     const { error } = await supabase.storage.from("event-media").upload(objectPath, file, {
       upsert: false,
     });
