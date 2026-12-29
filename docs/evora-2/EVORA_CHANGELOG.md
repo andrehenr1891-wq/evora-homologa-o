@@ -1,5 +1,10 @@
 # EVORA 2.0 — Changelog
 
+## Fase L — White-label e Diferenciais Competitivos (2026-12-29)
+- `src/modules/whitelabel/competitive.ts`: normalização e diagnóstico multi-domínio CNAME/TXT (`normalizeCustomDomain`), tokens CSS (`buildWhitelabelCssVars`), `computeEventReadinessScore`, simulador `simulateEventDigitalTwin` e `computeAnonymizedBenchmark`.
+- `src/routes/_authenticated/whitelabel.tsx`: integração visual de diagnóstico DNS, Event Readiness Score, Digital Twin Operacional e Benchmarking Anonimizado.
+- `src/test/whitelabel-competitive.test.ts`: testes unitários de multi-domínio, readiness, digital twin e benchmarking.
+
 ## Fase K — Experience, Sports & Photo (2026-12-29)
 - `src/modules/sports/results.ts`: importação CSV em lote (`parseCsvSportsResults`), ranking oficial (`rankCategoryStandings`) e certificado verificável (`buildAthleteCertificateSummary`).
 - `src/modules/portal/experience.ts`: agrupamento de agenda do participante (`groupParticipantAgenda`).
