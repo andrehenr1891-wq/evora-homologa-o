@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { evaluateBillingGracePeriod } from "@/modules/subscriptions/lifecycle";
 import { requestPlanChangeSchema } from "@/modules/subscriptions/schemas";
 
 export const getOrganizationSubscriptionOverview = createServerFn({ method: "GET" })
@@ -38,10 +39,14 @@ export const getOrganizationSubscriptionOverview = createServerFn({ method: "GET
 
     if (plansRes.error) throw new Error("Não foi possível carregar os planos e assinatura.");
 
+    const billingRecords = billingRes.data ?? [];
+    const graceStatus = evaluateBillingGracePeriod(billingRecords);
+
     return {
       subscription: subRes.data ?? null,
       plans: plansRes.data ?? [],
-      billingRecords: billingRes.data ?? [],
+      billingRecords,
+      graceStatus,
       limits: {
         events: eventsLimitRes.data as {
           plan_code: string;

@@ -130,6 +130,26 @@ function SubscriptionPage() {
                 </div>
               </div>
 
+              {overview.graceStatus.overdueCount > 0 && (
+                <div
+                  role="alert"
+                  className={`rounded-lg border p-4 text-sm ${
+                    overview.graceStatus.restricted
+                      ? "border-red-500/50 bg-red-500/10 text-red-200"
+                      : "border-amber-500/50 bg-amber-500/10 text-amber-200"
+                  }`}
+                >
+                  <strong>
+                    {overview.graceStatus.restricted
+                      ? "Assinatura com faturas em atraso acima da carência:"
+                      : "Fatura em carência:"}
+                  </strong>{" "}
+                  {overview.graceStatus.overdueCount} fatura(s) pendente(s) totalizando{" "}
+                  {formatBrlFromCents(overview.graceStatus.overdueTotalCents)} (atraso máximo de{" "}
+                  {overview.graceStatus.oldestOverdueDays} dia(s)).
+                </div>
+              )}
+
               <section className="space-y-4">
                 <h2 className="font-display text-xl font-semibold">Upgrade / Downgrade de Plano</h2>
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
