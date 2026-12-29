@@ -33,6 +33,7 @@ import {
   createAdminSubscription,
   deleteAdminPlan,
   deleteAdminSubscription,
+  deleteAdminUserAccount,
   getAdminAnalyticsAndGateways,
   getAdminDashboardContext,
   listAdminAuditLogs,
@@ -84,6 +85,7 @@ function MasterAdminPage() {
   const createSubFn = useServerFn(createAdminSubscription);
   const updateSubStatusFn = useServerFn(updateAdminSubscriptionStatus);
   const deleteSubFn = useServerFn(deleteAdminSubscription);
+  const deleteUserFn = useServerFn(deleteAdminUserAccount);
   const fetchAnalyticsGateways = useServerFn(getAdminAnalyticsAndGateways);
   const upsertGatewayFn = useServerFn(upsertPaymentGatewayConfig);
   const toggleOrgFn = useServerFn(toggleOrganizationActive);
@@ -236,6 +238,16 @@ function MasterAdminPage() {
       setFeedback("Assinante excluído.");
       await invalidateCommercial();
     },
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: deleteUserFn,
+    onSuccess: async () => {
+      setFeedback("Login excluído com sucesso.");
+      await queryClient.invalidateQueries({ queryKey: ["admin-analytics-gateways"] });
+      await invalidateCommercial();
+    },
+    onError: (err) => setFeedback(err instanceof Error ? err.message : "Erro ao excluir login."),
   });
 
   const gatewayMutation = useMutation({
@@ -1006,6 +1018,42 @@ function MasterAdminPage() {
                 ))}
               </ul>
             )}
+          </section>
+        )}
+
+        {ctx.isPlatformAdmin && (
+          <section className="space-y-4 border-t border-border pt-8">
+            <h2 className="font-display text-xl font-semibold">
+              Logins &amp; Usuários da Plataforma ({analyticsQuery.data?.users.length ?? 0})
+            </h2>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {analyticsQuery.data?.users.map((usr) => (
+                <li
+                  key={usr.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card p-4 text-sm"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">
+                      {usr.display_name || "Usuário sem nome"}
+                    </div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      {usr.company_name || "Participante / Sem empresa"}
+                    </div>
+                    <div className="mt-1 truncate font-mono text-[11px] text-muted-foreground">
+                      {usr.id}
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={deleteUserMutation.isPending}
+                    onClick={() => deleteUserMutation.mutate({ data: { userId: usr.id } })}
+                  >
+                    Excluir Login
+                  </Button>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 

@@ -1,9 +1,12 @@
 # EVORA 2.0 — Changelog
 
+## Fase G — Automação, Workers Persistentes & Opt-in Omnichannel (2026-12-29)
+- `20261227000025_Y_admin_delete_user_e_automacoes.sql`: tabelas `automation_jobs` (fila persistente com idempotência e dead-letter) e `communication_preferences` (opt-in/opt-out LGPD), além da RPC `admin_delete_user_account` para o Super Admin excluir logins.
+- `src/lib/admin.functions.ts` e `src/routes/_authenticated/admin.tsx`: botão **Excluir Login** no painel administrativo.
+- `src/modules/automation/engine.ts`, `src/lib/automation.functions.ts` e `src/test/automation-engine.test.ts`: motor de fila, backoff exponencial, dead-letter e controle de opt-out.
+
 ## Fase F — Assinaturas e Monetização (2026-12-29)
-- `src/modules/subscriptions/lifecycle.ts`: regras de transição de assinatura (`canTransitionSubscriptionStatus`), cálculo de vencimento (`computeNextBillingDueDate`), avaliação de inadimplência e carência (`evaluateBillingGracePeriod`) e cálculo de receita recorrente (`computeSaasRecurringMetrics` — MRR/ARR).
-- `src/lib/subscriptions.functions.ts` e `src/routes/_authenticated/assinatura.tsx`: exposição de `graceStatus` e alerta operacional de faturas em carência/atraso.
-- `src/test/subscriptions-lifecycle.test.ts`: testes unitários do ciclo de assinatura, carência e MRR/ARR.
+- `src/modules/subscriptions/lifecycle.ts`, `src/lib/subscriptions.functions.ts`, `src/routes/_authenticated/assinatura.tsx`, `src/test/subscriptions-lifecycle.test.ts`.
 
 ## Fase E — Carteira, QR Code Visual e Check-in Offline PWA (2026-12-29)
 - `src/components/ui/qr-badge.tsx`, `src/modules/checkin/idb-store.ts`, `public/sw.js`, `src/test/wallet-offline-pwa.test.ts`.

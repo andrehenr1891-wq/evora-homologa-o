@@ -405,3 +405,14 @@ export const deleteAdminSubscription = createServerFn({ method: "POST" })
     if (error) throw new Error("Não foi possível excluir o assinante.");
     return { ok: true };
   });
+
+export const deleteAdminUserAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(z.object({ userId: z.string().uuid() }))
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.rpc("admin_delete_user_account", {
+      p_target_user_id: data.userId,
+    });
+    if (error) throw new Error(error.message || "Não foi possível excluir o login.");
+    return { ok: true };
+  });

@@ -178,6 +178,70 @@ export type Database = {
           },
         ]
       }
+      automation_jobs: {
+        Row: {
+          attempts: number
+          completed_at: string | null
+          created_at: string
+          id: string
+          idempotency_key: string
+          last_error: string | null
+          max_attempts: number
+          next_run_at: string
+          organization_id: string
+          payload: NonNullable<Json>
+          rule_id: string | null
+          status: string
+          trigger_event: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          last_error?: string | null
+          max_attempts?: number
+          next_run_at?: string
+          organization_id: string
+          payload?: NonNullable<Json>
+          rule_id?: string | null
+          status?: string
+          trigger_event: string
+        }
+        Update: {
+          attempts?: number
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          last_error?: string | null
+          max_attempts?: number
+          next_run_at?: string
+          organization_id?: string
+          payload?: NonNullable<Json>
+          rule_id?: string | null
+          status?: string
+          trigger_event?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_jobs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_jobs_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "automation_rules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       automation_rules: {
         Row: {
           active: boolean
@@ -628,6 +692,42 @@ export type Database = {
             columns: ["ticket_id"]
             isOneToOne: false
             referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      communication_preferences: {
+        Row: {
+          channel: string
+          contact_identifier: string
+          id: string
+          opted_in: boolean
+          organization_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          contact_identifier: string
+          id?: string
+          opted_in?: boolean
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          channel?: string
+          contact_identifier?: string
+          id?: string
+          opted_in?: boolean
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_preferences_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -3729,6 +3829,10 @@ export type Database = {
     }
     Functions: {
       accept_invitation: { Args: { raw_token_hash: string }; Returns: string }
+      admin_delete_user_account: {
+        Args: { p_target_user_id: string }
+        Returns: Json
+      }
       bootstrap_first_platform_admin: {
         Args: { target_user_id: string }
         Returns: string
