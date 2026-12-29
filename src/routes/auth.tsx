@@ -173,28 +173,25 @@ function Auth() {
         if (error) throw error;
         await navigate({ to: postAuthDestination });
       }
-    } catch {
-      setMessage(
-        "Não foi possível concluir. Confira os dados e a confirmação do e-mail; tente novamente.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function google() {
-    setBusy(true);
-    setMessage("");
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/auth`,
-        },
-      });
-      if (error) throw error;
-    } catch {
-      setMessage("Não foi possível entrar com Google. Tente novamente.");
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : "";
+      const lower = raw.toLowerCase();
+      if (lower.includes("rate limit") || lower.includes("429")) {
+        setMessage(
+          "Limite temporário de envio de e-mails atingido. Aguarde alguns minutos e tente novamente.",
+        );
+      } else if (lower.includes("already registered") || lower.includes("already exists")) {
+        setMessage("Este e-mail já está cadastrado. Tente entrar ou recuperar sua senha.");
+      } else if (lower.includes("invalid login credentials")) {
+        setMessage("E-mail ou senha incorretos.");
+      } else if (lower.includes("email not confirmed")) {
+        setMessage("Confirme seu e-mail pelo link enviado antes de entrar.");
+      } else {
+        setMessage(
+          raw ||
+            "Não foi possível concluir. Confira os dados e a confirmação do e-mail; tente novamente.",
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -397,18 +394,6 @@ function Auth() {
                     : "Entrar"}
             </Button>
           </form>
-
-          {!forgot && (
-            <Button
-              type="button"
-              variant="outline"
-              className="mt-3 w-full"
-              disabled={busy}
-              onClick={google}
-            >
-              Continuar com Google
-            </Button>
-          )}
 
           {message && (
             <p role="status" className="mt-4 text-sm">

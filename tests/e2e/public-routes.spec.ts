@@ -56,10 +56,13 @@ test.describe("EVORA public read-only routes", () => {
     }
   });
 
-  test("protected /organizacoes redirects unauthenticated users to /auth", async ({ page }) => {
+  test("protected /organizacoes redirects unauthenticated users to /auth without Google login", async ({
+    page,
+  }) => {
     await page.goto("/organizacoes");
     await expect(page).toHaveURL(/\/auth/);
     await expect(page.getByRole("heading", { name: /Bem-vindo à EVORA/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Continuar com Google/i })).toHaveCount(0);
   });
 
   test("reset password page without recovery link shows guidance", async ({ page }) => {
