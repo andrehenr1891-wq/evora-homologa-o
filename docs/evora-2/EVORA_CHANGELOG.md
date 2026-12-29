@@ -1,15 +1,13 @@
 # EVORA 2.0 — Changelog
 
+## Fase I — EVORA Market Pro & Production (2026-12-29)
+- `src/modules/market/ranking.ts`: score de confiabilidade verificável com proteção antifraude (`computeSupplierReliabilityScore`) e comparador de propostas (`compareMarketplaceProposals`).
+- `src/modules/production/readiness.ts`: resumo executivo de prontidão e taxa de entrega (`computeProductionProjectSummary`).
+- `src/routes/_authenticated/market.tsx`: tabela comparativa de propostas recebidas integrada ao EVORA Market.
+- `src/test/market-production-pro.test.ts`: testes unitários do comparador, score antifraude e produção executiva.
+
 ## Fase H — EVORA Command Center & Saúde Operacional (2026-12-29)
-- `src/modules/analytics/command-center.ts`: cálculo objetivo de prontidão (`computeEventHealthScore`) e consolidação executiva multi-módulo (`aggregateCommandCenterOverview`).
-- `src/lib/command-center.functions.ts`, `src/routes/_authenticated/command-center.tsx` e `src/components/layout/org-nav.tsx`: painel executivo consolidado em tempo real.
-- `src/test/command-center.test.ts`: testes unitários do Command Center e pontuação de saúde.
+- `src/modules/analytics/command-center.ts`, `src/lib/command-center.functions.ts`, `src/routes/_authenticated/command-center.tsx`, `src/test/command-center.test.ts`.
 
-## Fase G — Automação, Workers Persistentes & Opt-in Omnichannel (2026-12-29)
-- `20261227000025_Y_admin_delete_user_e_automacoes.sql`, `20261227000026_Z_admin_delete_user_cascade_fix.sql`, `src/modules/automation/engine.ts`, `src/lib/automation.functions.ts`, `src/test/automation-engine.test.ts`.
-
-## Fase F — Assinaturas e Monetização (2026-12-29)
-- `src/modules/subscriptions/lifecycle.ts`, `src/lib/subscriptions.functions.ts`, `src/routes/_authenticated/assinatura.tsx`, `src/test/subscriptions-lifecycle.test.ts`.
-
-## Fases A–E (2026-12-28–2026-12-29)
-- Auditoria geral, correções P0 (`COR-01`, `COR-02`), segurança (rate limiting/uploads/XSS), máquina de estados de pagamentos/webhooks, QR Code visual e IndexedDB/Service Worker PWA.
+## Fases A–G (2026-12-28–2026-12-29)
+- Auditoria geral, correções P0 (`COR-01`, `COR-02`), segurança, máquina de estados de pagamentos/webhooks, QR Code visual + IndexedDB/Service Worker PWA, assinaturas/MRR, fila de automação, logins de homologação e revisão editorial comercial.

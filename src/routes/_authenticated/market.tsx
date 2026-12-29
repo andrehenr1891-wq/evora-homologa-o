@@ -22,6 +22,7 @@ import {
   updateMarketplaceOrderStatus,
 } from "@/lib/market.functions";
 import { listOrganizations } from "@/lib/organizations.functions";
+import { compareMarketplaceProposals } from "@/modules/market/ranking";
 import { createListingSchema, createMarketOrderSchema } from "@/modules/market/schemas";
 
 const orgsQueryOptions = () =>
@@ -428,6 +429,65 @@ function MarketPage() {
                     </li>
                   ))}
                 </ul>
+
+                {(() => {
+                  const comparison = compareMarketplaceProposals(
+                    overviewQuery.data.orders
+                      .filter((o) => (o.proposed_amount_cents ?? 0) > 0)
+                      .map((o) => ({
+                        id: o.id,
+                        listingTitle: o.marketplace_listings?.title ?? "Serviço",
+                        proposedAmountCents: o.proposed_amount_cents ?? 0,
+                        commissionCents: o.commission_amount_cents ?? 0,
+                        status: o.status,
+                        sellerCompletedOrders: overviewQuery.data!.orders.filter(
+                          (x) =>
+                            x.seller_organization_id === o.seller_organization_id &&
+                            x.status === "completed",
+                        ).length,
+                      })),
+                  );
+                  if (comparison.ranked.length === 0) return null;
+                  return (
+                    <div className="mt-6 rounded-xl border border-border bg-card p-5">
+                      <h3 className="font-display text-base font-semibold">
+                        Comparador de Propostas Recebidas
+                      </h3>
+                      <div className="mt-3 overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead className="border-b border-border text-muted-foreground">
+                            <tr>
+                              <th className="py-2 pr-4">Serviço</th>
+                              <th className="py-2 pr-4">Valor Proposto</th>
+                              <th className="py-2 pr-4">Entregas Concluídas</th>
+                              <th className="py-2">Destaque</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {comparison.ranked.map((item) => (
+                              <tr key={item.id} className="border-b border-border/60">
+                                <td className="py-2 pr-4 font-medium">{item.listingTitle}</td>
+                                <td className="py-2 pr-4 font-mono">
+                                  {formatBrlFromCents(item.proposedAmountCents)}
+                                </td>
+                                <td className="py-2 pr-4">{item.sellerCompletedOrders}</td>
+                                <td className="py-2">
+                                  {item.id === comparison.bestPriceOrderId ? (
+                                    <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[11px] text-emerald-300">
+                                      Menor valor
+                                    </span>
+                                  ) : (
+                                    item.status
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })()}
               </section>
             </div>
           )
