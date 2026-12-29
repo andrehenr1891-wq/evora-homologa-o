@@ -6,6 +6,7 @@ import { SiteShell } from "@/components/brand/site-shell";
 import { OrgNav } from "@/components/layout/org-nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { QrBadge } from "@/components/ui/qr-badge";
 import { formatBrlFromCents } from "@/modules/finance/schemas";
 import { listMyTicketsWallet, transferMyTicket } from "@/lib/portal.functions";
 import { transferTicketSchema } from "@/modules/portal/schemas";
@@ -93,7 +94,7 @@ function MyTicketsWalletPage() {
                 <ul className="space-y-3 text-sm">
                   {(order.tickets ?? []).map((ticket) => (
                     <li key={ticket.id} className="space-y-2 rounded border border-border p-3">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-4">
                         <div>
                           <div className="font-medium">
                             {ticket.participant_name} ({ticket.ticket_types?.name ?? "Ingresso"})
@@ -101,7 +102,17 @@ function MyTicketsWalletPage() {
                           <div className="text-xs text-muted-foreground">
                             {ticket.participant_email ?? "-"} · Status: {ticket.status}
                           </div>
+                          <div className="mt-1 font-mono text-[11px] text-muted-foreground">
+                            ID: {ticket.id.slice(0, 8)}
+                          </div>
                         </div>
+                        {(ticket.status === "issued" || ticket.status === "valid") && (
+                          <QrBadge
+                            value={`evora:ticket:${ticket.id}`}
+                            label={ticket.participant_name}
+                            size={96}
+                          />
+                        )}
                       </div>
 
                       {ticket.status === "issued" && (

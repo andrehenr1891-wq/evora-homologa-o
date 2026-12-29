@@ -21,6 +21,13 @@ import {
 import { listOrganizations } from "@/lib/organizations.functions";
 import { performTicketCheckin } from "@/lib/tickets.functions";
 import {
+  clearOfflineQueue,
+  loadOfflineQueue,
+  loadOfflineRoster,
+  saveOfflineQueue,
+  saveOfflineRoster,
+} from "@/modules/checkin/idb-store";
+import {
   evaluateOfflineCheckin,
   hashQrTokenHex,
   type OfflineCheckinQueueItem,
@@ -61,6 +68,9 @@ function FieldCheckinPage() {
 
   useEffect(() => {
     setIsOnline(navigator.onLine);
+    if ("serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    }
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
     window.addEventListener("online", onOnline);
@@ -73,15 +83,18 @@ function FieldCheckinPage() {
 
   useEffect(() => {
     if (!selectedEventId) return;
-    try {
-      const savedRoster = localStorage.getItem(`evora_roster_${selectedEventId}`);
-      const savedQueue = localStorage.getItem(`evora_queue_${selectedEventId}`);
-      setRoster(savedRoster ? (JSON.parse(savedRoster) as OfflineRosterEntry[]) : []);
-      setPendingQueue(savedQueue ? (JSON.parse(savedQueue) as OfflineCheckinQueueItem[]) : []);
-    } catch {
-      setRoster([]);
-      setPendingQueue([]);
-    }
+    let cancelled = false;
+    void Promise.all([loadOfflineRoster(selectedEventId), loadOfflineQueue(selectedEventId)]).then(
+      ([savedRoster, savedQueue]) => {
+        if (!cancelled) {
+          setRoster(savedRoster);
+          setPendingQueue(savedQueue);
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
   }, [selectedEventId]);
 
   const fetchCtx = useServerFn(getFieldCheckinContext);
@@ -100,12 +113,12 @@ function FieldCheckinPage() {
 
   const rosterMutation = useMutation({
     mutationFn: downloadRosterFn,
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       setRoster(data);
       if (activeEventId) {
-        localStorage.setItem(`evora_roster_${activeEventId}`, JSON.stringify(data));
+        await saveOfflineRoster(activeEventId, data);
       }
-      setFeedback(`Roster sincronizado localmente: ${data.length} ingresso(s) em cache.`);
+      setFeedback(`Roster sincronizado em IndexedDB: ${data.length} ingresso(s) em cache.`);
     },
     onError: (err) => setFeedback(err instanceof Error ? err.message : "Erro ao baixar roster."),
   });
@@ -115,7 +128,7 @@ function FieldCheckinPage() {
     onSuccess: async (res) => {
       setPendingQueue([]);
       if (activeEventId) {
-        localStorage.removeItem(`evora_queue_${activeEventId}`);
+        await clearOfflineQueue(activeEventId);
       }
       setFeedback(
         `Sincronização concluída: ${res.accepted_count} aceito(s), ${res.duplicate_count} duplicado(s), ${res.invalid_count} inválido(s).`,
@@ -145,7 +158,7 @@ function FieldCheckinPage() {
           { qr_token: token, token_hash_hex: hashHex, scanned_at: new Date().toISOString() },
         ];
         setPendingQueue(nextQueue);
-        localStorage.setItem(`evora_queue_${activeEventId}`, JSON.stringify(nextQueue));
+        await saveOfflineQueue(activeEventId, nextQueue);
         setFeedback(
           `OFFLINE ACEITO: ${evaluation.participantName} (${evaluation.ticketTypeName}). Pendente de sincronização.`,
         );
