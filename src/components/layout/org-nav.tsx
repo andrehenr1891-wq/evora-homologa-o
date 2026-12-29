@@ -24,7 +24,8 @@ export function OrgNav({
     | "ia"
     | "assinatura"
     | "whitelabel"
-    | "omnichannel";
+    | "omnichannel"
+    | "command-center";
 }) {
   const search = organizationId ? { org: organizationId } : {};
 
@@ -32,6 +33,7 @@ export function OrgNav({
     key: typeof active;
     to:
       | "/organizacoes"
+      | "/command-center"
       | "/eventos"
       | "/financeiro"
       | "/parceiros"
@@ -48,6 +50,7 @@ export function OrgNav({
     label: string;
   }> = [
     { key: "organizacoes", to: "/organizacoes", label: "Visão 360° & Org" },
+    { key: "command-center", to: "/command-center", label: "Command Center" },
     { key: "eventos", to: "/eventos", label: "Eventos" },
     { key: "financeiro", to: "/financeiro", label: "Orçamento & Financeiro" },
     { key: "parceiros", to: "/parceiros", label: "Fornecedores & Patrocínio" },
