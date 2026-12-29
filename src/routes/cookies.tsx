@@ -5,17 +5,15 @@ import { InstitutionalHeader, LegalSection } from "@/components/institutional/pa
 export const Route = createFileRoute("/cookies")({
   head: () => ({
     meta: [
-      { title: "Política de cookies (minuta) — EVORA" },
+      { title: "Política de cookies — EVORA" },
       {
         name: "description",
-        content:
-          "Minuta inicial da Política de Cookies da EVORA, aguardando revisão jurídica antes da operação comercial.",
+        content: "Política de Cookies e armazenamento local da plataforma EVORA.",
       },
-      { property: "og:title", content: "Política de cookies (minuta) — EVORA" },
-      { property: "og:description", content: "Minuta aguardando revisão jurídica." },
+      { property: "og:title", content: "Política de cookies — EVORA" },
+      { property: "og:description", content: "Uso de cookies e armazenamento essencial na EVORA." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
     ],
   }),
   component: CookiesPage,
@@ -26,23 +24,22 @@ function CookiesPage() {
     <SiteShell>
       <section className="section-wrap max-w-4xl">
         <InstitutionalHeader
-          eyebrow="DOCUMENTO LEGAL · MINUTA"
+          eyebrow="DOCUMENTO LEGAL · EVORA"
           title="Política de cookies"
-          description="Resumo preliminar dos mecanismos de armazenamento local e cookies utilizados pela aplicação."
-          notice="MINUTA AGUARDANDO REVISÃO JURÍDICA — caso ferramentas de analytics ou marketing sejam adicionadas no futuro, o mecanismo de consentimento deverá ser implementado antes da ativação."
+          description="Resumo transparente dos mecanismos de armazenamento local e cookies utilizados pela plataforma."
         />
 
         <div className="space-y-8">
           <LegalSection title="1. Cookies e armazenamento essenciais">
             <p>
-              Na fundação atual, apenas mecanismos estritamente necessários à autenticação e
-              manutenção segura da sessão são utilizados pelo cliente de acesso.
+              Utilizamos mecanismos estritamente necessários à autenticação, manutenção segura da
+              sessão e operação offline do check-in em campo via IndexedDB.
             </p>
           </LegalSection>
           <LegalSection title="2. Ferramentas de análise e publicidade">
             <p>
-              Nenhuma ferramenta externa de publicidade ou rastreamento comportamental está ativada
-              nesta etapa.
+              Nenhuma ferramenta externa de publicidade ou rastreamento comportamental invasivo é
+              ativada sem consentimento explícito.
             </p>
           </LegalSection>
           <LegalSection title="3. Controle pelo usuário">

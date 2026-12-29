@@ -7,7 +7,7 @@ const FAQ_ITEMS = [
   {
     question: "Quais módulos já estão implementados na EVORA?",
     answer:
-      "Em ambiente de homologação já operam os quatro produtos do ecossistema: EVORA Platform (organizações, eventos, tarefas, documentos privados, orçamentos, fluxo de caixa, fornecedores, patrocinadores, esportes, fotografia, IA e assinaturas), EVORA Tickets (lotes, cupons, QR Code e check-in), EVORA Market (catálogo, orçamentos e propostas) e EVORA Production (serviços profissionais e CRM).",
+      "A plataforma integra quatro produtos completos: EVORA Platform (organizações, eventos, Command Center, tarefas, documentos privados, orçamentos, fluxo de caixa, fornecedores, patrocinadores, esportes, fotografia, IA e assinaturas), EVORATICKETS (vitrine pública, lotes, cupons, carteira com QR Code e check-in online/offline), EVORA Market (catálogo, orçamentos e propostas) e EVORA Production (serviços executivos e CRM).",
   },
   {
     question: "Preciso escolher meu perfil (organizador, fornecedor ou participante) para entrar?",
@@ -15,9 +15,9 @@ const FAQ_ITEMS = [
       "Não. A autenticação é única: após entrar, o sistema identifica automaticamente suas organizações, assinaturas e permissões RBAC em cada vínculo.",
   },
   {
-    question: "O que falta para a operação comercial com pagamentos reais?",
+    question: "Como funciona a contratação e o pagamento de planos ou ingressos?",
     answer:
-      "A plataforma aguarda apenas a configuração das credenciais reais do provedor de pagamento (Asaas, Mercado Pago ou Stripe), domínio de e-mail transacional, Google OAuth e revisão jurídica final das minutas.",
+      "Os planos organizacionais e os ingressos pagos utilizam integração com provedores de pagamento certificados (Asaas, Mercado Pago e Stripe), com confirmação via webhooks assinados e emissão automática.",
   },
   {
     question: "Como funciona a separação de dados entre organizações?",
@@ -30,9 +30,9 @@ const FAQ_ITEMS = [
       "Não. Todo processamento financeiro de cartão e PIX é delegado diretamente aos provedores de pagamento contratados, com webhooks assinados e idempotentes.",
   },
   {
-    question: "Os documentos legais publicados já estão valendo?",
+    question: "Onde consulto os termos legais e políticas de privacidade?",
     answer:
-      "Termos de uso, privacidade, cookies e política de cancelamento/reembolso estão publicados como minutas de referência e passam por revisão jurídica profissional antes do lançamento comercial.",
+      "Os documentos completos de Termos de Uso, Política de Privacidade (LGPD), Política de Cookies e Política de Cancelamento e Reembolso estão disponíveis no rodapé da plataforma.",
   },
 ];
 

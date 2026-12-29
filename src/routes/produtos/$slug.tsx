@@ -18,8 +18,7 @@ export const Route = createFileRoute("/produtos/$slug")({
   },
   head: ({ loaderData }) => {
     const title = loaderData ? `${loaderData.product.title} — EVORA` : "Produto — EVORA";
-    const description =
-      loaderData?.product.summary ?? "Escopo planejado de produto do ecossistema EVORA.";
+    const description = loaderData?.product.summary ?? "Produto integrado do ecossistema EVORA.";
     return {
       meta: [
         { title },
@@ -61,12 +60,11 @@ function ProductDetailPage() {
           eyebrow={`ECOSSISTEMA EVORA · ${product.number}`}
           title={product.title}
           description={`${product.tagline} ${product.summary}`}
-          notice={`${product.status}. ${product.phase}.`}
         />
 
         <div className="grid gap-8 lg:grid-cols-2">
           <article className="rounded-xl border border-border bg-card p-6">
-            <h2 className="font-display text-xl font-semibold">Escopo planejado</h2>
+            <h2 className="font-display text-xl font-semibold">Recursos e funcionalidades</h2>
             <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-7 text-muted-foreground">
               {product.scope.map((item) => (
                 <li key={item}>{item}</li>
@@ -75,7 +73,7 @@ function ProductDetailPage() {
           </article>
 
           <article className="rounded-xl border border-border bg-card p-6">
-            <h2 className="font-display text-xl font-semibold">Dependências e pré-requisitos</h2>
+            <h2 className="font-display text-xl font-semibold">Integrações e requisitos</h2>
             <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-7 text-muted-foreground">
               {product.dependencies.map((item) => (
                 <li key={item}>{item}</li>

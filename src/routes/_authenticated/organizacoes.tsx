@@ -263,10 +263,6 @@ function Organizations() {
         <h1 className="mt-5 text-3xl font-display font-semibold">
           {selected ? selected.name : "Minhas organizações"}
         </h1>
-        <aside className="notice">
-          Conectado ao projeto Supabase EVORA Homologação. Alterações de organização, convites e
-          solicitações LGPD são persistidas com RLS e funções transacionais.
-        </aside>
         <div className="mt-4">
           <OrgNav
             organizationId={selected?.id}

@@ -175,7 +175,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </div>
           <div>
             <h2 className="mb-3 font-display text-xs font-semibold uppercase tracking-wider text-foreground">
-              Legal (minutas)
+              Legal
             </h2>
             <ul className="space-y-2">
               <li>
@@ -202,7 +202,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         <small className="mt-8 block border-t border-border pt-5 text-[11px]">
-          Fase 1 em desenvolvimento · Não disponível para operação comercial
+          © {new Date().getFullYear()} EVORA — O ecossistema completo de eventos.
         </small>
       </footer>
     </div>

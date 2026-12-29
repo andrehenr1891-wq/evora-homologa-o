@@ -342,7 +342,7 @@ function MasterAdminPage() {
           <div className="eyebrow">MASTER ADMIN · PLATAFORMA EVORA</div>
           <h1 className="mt-4 font-display text-3xl font-semibold">Painel administrativo global</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Operações protegidas por RLS e `has_platform_permission` no banco de homologação.
+            Operações protegidas por RLS e controle granular de permissões administrativas.
           </p>
           {feedback && (
             <p role="status" className="mt-4 text-sm font-medium">

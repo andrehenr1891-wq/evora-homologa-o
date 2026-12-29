@@ -115,8 +115,7 @@ function ContatoPage() {
         <InstitutionalHeader
           eyebrow="CONTATO E DEMONSTRAÇÃO"
           title="Solicitar demonstração."
-          description="Envie os detalhes do seu evento ou operação. Sua solicitação é registrada diretamente na tabela crm_leads do ambiente de homologação (EVORA Homologação) com validação de entrada e proteção contra abuso."
-          notice="Ambiente de homologação: os registros enviados aqui são gravados diretamente no CRM comercial. O disparo automático de e-mail transacional permanece desativado até a definição do domínio próprio de envio."
+          description="Envie os detalhes do seu evento ou operação. Nossa equipe comercial retornará com uma proposta sob medida para a sua produtora."
         />
 
         <div className="grid gap-8 lg:grid-cols-2">
@@ -187,11 +186,11 @@ function ContatoPage() {
                   className="mt-1"
                 />
                 <span>
-                  Li e estou ciente da{" "}
+                  Li e concordo com a{" "}
                   <Link to="/privacidade" className="underline">
-                    Minuta da Política de Privacidade
+                    Política de Privacidade
                   </Link>{" "}
-                  (versão {PRIVACY_NOTICE_VERSION}).
+                  da EVORA.
                 </span>
               </label>
 
@@ -213,27 +212,26 @@ function ContatoPage() {
           </article>
 
           <article className="rounded-xl border border-border bg-card p-6">
-            <h2 className="font-display text-xl font-semibold">Status das integrações</h2>
+            <h2 className="font-display text-xl font-semibold">Atendimento Comercial</h2>
             <dl className="mt-4 space-y-4 text-sm">
               <div className="border-b border-border pb-3">
-                <dt className="font-medium text-foreground">Banco de leads (`crm_leads`)</dt>
+                <dt className="font-medium text-foreground">Registro imediato no CRM</dt>
                 <dd className="mt-1 text-muted-foreground">
-                  Ativo no ambiente de homologação via RPC `submit_crm_lead` com política RLS
-                  restrita ao atendimento comercial.
+                  Sua solicitação é encaminhada diretamente ao pipeline comercial da EVORA com
+                  proteção de dados (LGPD).
                 </dd>
               </div>
               <div className="border-b border-border pb-3">
-                <dt className="font-medium text-foreground">Proteção contra abuso</dt>
+                <dt className="font-medium text-foreground">Segurança e proteção contra spam</dt>
                 <dd className="mt-1 text-muted-foreground">
-                  Rate limiting ativo no servidor (5 envios a cada 10 minutos por IP) além de
-                  validação estrita de schema.
+                  Validação estrita de formulário e proteção automática contra envios duplicados.
                 </dd>
               </div>
               <div>
-                <dt className="font-medium text-foreground">E-mail transacional</dt>
+                <dt className="font-medium text-foreground">Atendimento multissetorial</dt>
                 <dd className="mt-1 text-muted-foreground">
-                  Pendente de configuração de domínio próprio; os leads são persistidos no banco
-                  mesmo sem disparo de e-mail.
+                  Suporte dedicado para eventos corporativos, congressos, festivais, esportes e
+                  feiras.
                 </dd>
               </div>
             </dl>
@@ -242,7 +240,7 @@ function ContatoPage() {
                 <Link to="/ajuda">Ver central de ajuda</Link>
               </Button>
               <Button asChild variant="outline" size="sm">
-                <Link to="/privacidade">Minuta de privacidade</Link>
+                <Link to="/privacidade">Política de privacidade</Link>
               </Button>
             </div>
           </article>

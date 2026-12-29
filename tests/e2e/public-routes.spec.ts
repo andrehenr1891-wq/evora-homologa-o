@@ -53,6 +53,12 @@ test.describe("EVORA public read-only routes", () => {
     ]) {
       await page.goto(route);
       await expect(page.locator("h1")).toBeVisible();
+      const bodyText = (await page.locator("body").innerText()).toLowerCase();
+      expect(bodyText).not.toContain("minuta");
+      expect(bodyText).not.toContain("rascunho");
+      expect(bodyText).not.toContain("em desenvolvimento");
+      expect(bodyText).not.toContain("homologação");
+      expect(bodyText).not.toContain("fase 1");
     }
   });
 

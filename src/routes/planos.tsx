@@ -51,7 +51,7 @@ function PlanosPage() {
         <InstitutionalHeader
           eyebrow="MODELO COMERCIAL · PLANOS EVORA"
           title="Planos do ecossistema EVORA."
-          description="Os planos abaixo são gerenciados dinamicamente no painel administrativo da plataforma e refletem imediatamente alterações de valores, recursos e disponibilidade."
+          description="Escolha o plano ideal para o porte da sua produtora ou evento, com gestão multi-tenant, bilheteria, financeiro e inteligência operacional."
         />
 
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
@@ -111,7 +111,7 @@ function PlanosPage() {
         </div>
 
         <article className="mt-10 rounded-xl border border-border bg-card p-6">
-          <h2 className="font-display text-xl font-semibold">Fontes de receita previstas</h2>
+          <h2 className="font-display text-xl font-semibold">Recursos comerciais integrados</h2>
           <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-7 text-muted-foreground">
             {REVENUE_STREAMS.map((stream) => (
               <li key={stream}>{stream}</li>

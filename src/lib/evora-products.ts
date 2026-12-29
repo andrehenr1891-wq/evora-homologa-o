@@ -21,43 +21,42 @@ export const PRODUCTS: ProductInfo[] = [
     title: "EVORA Platform",
     tagline: "Do primeiro plano ao último detalhe.",
     summary:
-      "Núcleo de gestão 360° para organizações, eventos, planejamento operacional, equipes, documentos privados, orçamentos, financeiro, esportes, fotografia, IA e assinaturas.",
+      "Núcleo de gestão 360° para organizações, eventos, Command Center, equipes, documentos privados, orçamentos, financeiro, esportes, fotografia, IA e assinaturas.",
     phase: "EVORA Platform · Núcleo Integrado",
-    status: "Implementado em homologação — pronto para validação operacional",
+    status: "Gestão 360° multi-tenant para produtoras e organizadores",
     scope: [
       "Organizações multi-tenant com RBAC granular (19 papéis e 52 permissões) e isolamento RLS.",
-      "Visão 360° com calculadora de ponto de equilíbrio (break-even) e gráficos em tempo real.",
-      "Gestão de eventos com estados, programação, locais, tarefas operacionais e documentos privados.",
+      "Command Center e Visão 360° com calculadora de ponto de equilíbrio (break-even) e saúde operacional.",
+      "Gestão de eventos com editor rico, imagens, programação, locais, tarefas e documentos privados.",
       "Orçamentos previstos vs. realizados por categoria e fluxo de caixa separado (GMV × Receita).",
       "Gestão de fornecedores, patrocinadores, cotas e controle de contrapartidas.",
-      "Especialização para eventos esportivos (peito, kits, tempos) e galerias de fotografia sem biometria facial.",
-      "Assistente de IA modular com aprovação humana e controle de limites por plano.",
+      "Especialização para eventos esportivos (peito, kits, tempos) e galerias de fotografia.",
+      "Assistente de IA modular com aprovação humana e automações omnichannel.",
     ],
     dependencies: [
-      "Credenciais de produção e definição de domínio próprio para e-mail transacional.",
-      "Configuração opcional de chave de provedor de IA para respostas generativas externas.",
+      "Configuração de domínio próprio para e-mail transacional e White-label.",
+      "Chave opcional de provedor de IA para respostas generativas externas.",
     ],
   },
   {
     slug: "tickets",
     number: "02",
     name: "Tickets",
-    title: "EVORA Tickets",
+    title: "EVORATICKETS",
     tagline: "Uma experiência que começa antes da entrada.",
     summary:
-      "Sistema completo de ingressos, inscrições gratuitas e pagas, cupons, checkout, QR Code individual com hash SHA-256 e credenciamento.",
-    phase: "EVORA Tickets · Ingressos e Credenciamento",
-    status: "Implementado em homologação — gateway pago aguarda credenciais",
+      "Sistema completo de ingressos, inscrições gratuitas e pagas, cupons, vitrine pública, carteira com QR Code individual e check-in online/offline.",
+    phase: "EVORATICKETS · Ingressos e Credenciamento",
+    status: "Vitrine pública, carteira digital e check-in em campo",
     scope: [
-      "Lotes, categorias, cupons percentuais ou fixos e ocultação de estoque por padrão.",
-      "Checkout transparente sem armazenamento de números completos de cartão.",
-      "Emissão imediata de QR Code seguro (sem PII) para inscrições gratuitas.",
-      "Estrutura de transações com chave de idempotência pronta para Asaas, Mercado Pago e Stripe.",
-      "Check-in atômico no servidor com bloqueio contra reutilização e histórico de leituras.",
+      "Vitrine pública (/ingressos) com filtros por categoria, cidade e faixa de preço.",
+      "Lotes, cupons percentuais ou fixos e cálculo transparente no checkout.",
+      "Carteira do Participante (/meus-ingressos) com QR Code visual escaneável e transferência segura.",
+      "Webhooks assinados e máquina de estados para Asaas, Mercado Pago e Stripe.",
+      "Check-in em campo online e offline (PWA com IndexedDB e Service Worker).",
     ],
     dependencies: [
-      "Credenciais reais do gateway de pagamento (Asaas, Mercado Pago ou Stripe) e webhooks assinados.",
-      "Política comercial definitiva de taxas por ingresso antes da operação paga.",
+      "Credenciais do gateway de pagamento (Asaas, Mercado Pago ou Stripe) para cobranças pagas.",
     ],
   },
   {
@@ -69,16 +68,14 @@ export const PRODUCTS: ProductInfo[] = [
     summary:
       "Marketplace integrado para conectar organizadores a fornecedores, prestadores, fotógrafos e empresas especializadas do setor de eventos.",
     phase: "EVORA Market · Marketplace de Serviços",
-    status: "Implementado em homologação — pronto para validação operacional",
+    status: "Catálogo, solicitações e propostas integradas",
     scope: [
       "Catálogo de serviços por categoria, região atendida e faixa de preço.",
       "Solicitação de orçamento vinculada diretamente ao evento da organização.",
       "Envio de propostas comerciais com transparência de comissão e aceite explícito.",
       "Acompanhamento de pedidos até a conclusão e avaliações pós-entrega.",
     ],
-    dependencies: [
-      "Ativação de repasses automáticos via split de pagamento quando o gateway estiver conectado.",
-    ],
+    dependencies: ["Ativação de split de pagamento conforme credenciais do gateway conectado."],
   },
   {
     slug: "production",
@@ -89,16 +86,14 @@ export const PRODUCTS: ProductInfo[] = [
     summary:
       "Área de serviços profissionais de produção executiva, assessoria de imprensa, planejamento estratégico e CRM comercial integrado.",
     phase: "EVORA Production · Serviços Executivos & CRM",
-    status: "Implementado em homologação — pronto para validação operacional",
+    status: "Produção executiva e CRM comercial integrado",
     scope: [
       "Catálogo de serviços profissionais (imprensa, produção executiva, audiovisual, marketing e staff).",
       "Captação de leads comerciais (/contato) com rate limiting e consentimento LGPD.",
       "Pipeline CRM completo com registro de atividades, propostas comerciais e distribuição de demandas.",
       "Gestão de projetos executivos vinculados à organização e ao evento.",
     ],
-    dependencies: [
-      "Configuração de domínio próprio para disparos automáticos de e-mail transacional.",
-    ],
+    dependencies: ["Configuração de provedor SMTP/WhatsApp para disparos automáticos externos."],
   },
 ];
 

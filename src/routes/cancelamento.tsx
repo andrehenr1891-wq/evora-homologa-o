@@ -5,17 +5,16 @@ import { InstitutionalHeader, LegalSection } from "@/components/institutional/pa
 export const Route = createFileRoute("/cancelamento")({
   head: () => ({
     meta: [
-      { title: "Cancelamento e reembolso (minuta) — EVORA" },
+      { title: "Cancelamento e reembolso — EVORA" },
       {
         name: "description",
         content:
-          "Minuta inicial da política de cancelamento e reembolso da EVORA, aguardando definição comercial e jurídica.",
+          "Política de cancelamento e reembolso para ingressos, marketplace e assinaturas EVORA.",
       },
-      { property: "og:title", content: "Cancelamento e reembolso (minuta) — EVORA" },
-      { property: "og:description", content: "Minuta aguardando revisão jurídica." },
+      { property: "og:title", content: "Cancelamento e reembolso — EVORA" },
+      { property: "og:description", content: "Regras de cancelamento, estorno e reembolso." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
     ],
   }),
   component: CancelamentoPage,
@@ -26,36 +25,35 @@ function CancelamentoPage() {
     <SiteShell>
       <section className="section-wrap max-w-4xl">
         <InstitutionalHeader
-          eyebrow="DOCUMENTO LEGAL · MINUTA"
+          eyebrow="DOCUMENTO LEGAL · EVORA"
           title="Política de cancelamento e reembolso"
-          description="Estrutura preliminar para ingressos, serviços do marketplace e assinaturas futuras."
-          notice="MINUTA AGUARDANDO REVISÃO JURÍDICA E DEFINIÇÃO DO PROVEDOR DE PAGAMENTOS — nenhuma cobrança está ativa na EVORA neste estágio."
+          description="Regras aplicáveis a ingressos, serviços do marketplace e assinaturas organizacionais."
         />
 
         <div className="space-y-8">
-          <LegalSection title="1. Ingressos e inscrições (EVORA Tickets)">
+          <LegalSection title="1. Ingressos e inscrições (EVORATICKETS)">
             <p>
-              Regras de arrependimento legal (CDC), cancelamento por desistência, adiamento ou
-              cancelamento de evento pelo organizador serão detalhadas antes da liberação de vendas,
-              considerando as regras do gateway de pagamento contratado.
+              Respeitamos o direito de arrependimento previsto no Código de Defesa do Consumidor
+              (CDC) e as regras definidas pelo organizador para adiamento ou cancelamento do evento,
+              com estorno processado via gateway de pagamento autorizado.
             </p>
           </LegalSection>
-          <LegalSection title="2. Marketplace e serviços profissionais (Fases 6 e 7)">
+          <LegalSection title="2. Marketplace e serviços profissionais">
             <p>
-              Cancelamentos, retenções e estornos dependerão das condições contratuais aceitas
+              Cancelamentos, retenções e estornos seguem as condições contratuais aceitas
               explicitamente entre organizador, fornecedor e EVORA no momento da contratação.
             </p>
           </LegalSection>
-          <LegalSection title="3. Assinaturas da plataforma (EVORA Assinaturas)">
+          <LegalSection title="3. Assinaturas da plataforma">
             <p>
-              Upgrade, downgrade, encerramento de ciclo, inadimplência e histórico de cobranças
-              serão disciplinados antes da abertura comercial dos planos.
+              Upgrade, downgrade, encerramento de ciclo e regras de carência são gerenciados
+              diretamente na área Plano &amp; Assinatura da organização.
             </p>
           </LegalSection>
           <LegalSection title="4. Registro contábil e estornos">
             <p>
-              Reembolsos e chargebacks serão registrados como lançamentos próprios vinculados à
-              transação original, sem exclusão do histórico financeiro.
+              Todas as movimentações de reembolso e estorno são registradas de forma auditável para
+              conciliação financeira transparente.
             </p>
           </LegalSection>
         </div>

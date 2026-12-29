@@ -29,12 +29,13 @@ export const Route = createFileRoute("/sobre")({
       { title: "Sobre — EVORA" },
       {
         name: "description",
-        content: "Conheça o propósito, os segmentos e o estágio real de desenvolvimento da EVORA.",
+        content:
+          "Conheça o propósito, os segmentos atendidos e a arquitetura do ecossistema EVORA.",
       },
       { property: "og:title", content: "Sobre — EVORA" },
       {
         property: "og:description",
-        content: "O ecossistema completo de eventos, construído por fases.",
+        content: "O ecossistema completo de eventos.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -50,8 +51,7 @@ function SobrePage() {
         <InstitutionalHeader
           eyebrow="SOBRE A EVORA"
           title="Uma arquitetura para conectar toda a cadeia de eventos."
-          description="A EVORA nasce para reduzir a fragmentação operacional entre planejamento, orçamentos, fornecedores, patrocinadores, ingressos, credenciamento e financeiro — em uma única plataforma modular."
-          notice="Plataforma em homologação técnica: exibimos apenas métricas reais registradas no banco e integrações com credenciais devidamente configuradas."
+          description="A EVORA conecta planejamento, orçamentos, fornecedores, patrocinadores, ingressos, credenciamento e financeiro em uma única plataforma modular."
         />
 
         <div className="grid gap-6 md:grid-cols-3">
@@ -68,10 +68,10 @@ function SobrePage() {
             </p>
           </article>
           <article className="rounded-xl border border-border bg-card p-6">
-            <h2 className="font-display text-lg font-semibold">Construção por fases</h2>
+            <h2 className="font-display text-lg font-semibold">Segurança e Governança</h2>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              Cada fase (0 a 11) exige validação técnica, testes e aprovação explícita antes da
-              próxima entrega.
+              Isolamento multi-tenant por organização, controle de acesso granular (RBAC) e trilha
+              de auditoria imutável em todas as operações críticas.
             </p>
           </article>
         </div>
@@ -99,7 +99,7 @@ function SobrePage() {
                 <div className="mt-5">
                   <Button asChild variant="outline" size="sm">
                     <Link to="/produtos/$slug" params={{ slug: product.slug }}>
-                      Ver escopo planejado <ArrowRight />
+                      Conhecer produto <ArrowRight />
                     </Link>
                   </Button>
                 </div>
@@ -110,7 +110,7 @@ function SobrePage() {
 
         <section className="mt-14 border-t border-border pt-10">
           <h2 className="font-display text-2xl font-semibold tracking-tight">
-            Segmentos previstos
+            Segmentos atendidos
           </h2>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
             A arquitetura foi planejada para aceitar novos formatos de evento sem reconstrução da
